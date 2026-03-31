@@ -30,17 +30,23 @@ def create_product():
 def get_product_list():
     """
     查询商品列表
-    GET /api/v1/products?page=1&size=20&keyword=xxx
+    GET /api/v1/products?page=1&size=20&keyword=xxx&date_from=2025-01-01&date_to=2025-12-31&export_count_min=0&export_count_max=10
     """
     page = request.args.get('page', 1, type=int)
     size = request.args.get('size', 20, type=int)
     keyword = request.args.get('keyword', '')
+    date_from = request.args.get('date_from', '')
+    date_to = request.args.get('date_to', '')
+    export_count_min = request.args.get('export_count_min', type=int)
+    export_count_max = request.args.get('export_count_max', type=int)
 
     # 限制每页数量
     if size > 100:
         size = 100
 
-    success, result = ProductService.get_product_list(page, size, keyword)
+    success, result = ProductService.get_product_list(
+        page, size, keyword, date_from, date_to, export_count_min, export_count_max
+    )
     if success:
         return success_response(result)
     else:
@@ -143,6 +149,40 @@ def export_products():
             filepath = ExcelService.export_inventory_check()
         else:
             return error_response(f'不支持的导出类型: {export_type}')
+
+        # 返回文件
+        from flask import send_file
+        return send_file(
+            filepath,
+            as_attachment=True,
+            download_name=filepath.split('/')[-1],
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+
+    except Exception as e:
+        return error_response(f'导出失败: {str(e)}')
+
+
+@products_bp.route('/export-selected', methods=['POST'])
+def export_selected_products():
+    """
+    导出选中的商品数据
+    POST /api/v1/products/export-selected
+    请求参数：product_ids（商品ID列表）
+    """
+    data = request.get_json()
+    if not data:
+        return error_response('请求数据不能为空')
+
+    product_ids = data.get('product_ids', [])
+    if not product_ids:
+        return error_response('请选择要导出的商品')
+
+    try:
+        filepath = ExcelService.export_selected_products(product_ids)
+
+        # 更新导出次数
+        ProductService.increment_export_count(product_ids)
 
         # 返回文件
         from flask import send_file

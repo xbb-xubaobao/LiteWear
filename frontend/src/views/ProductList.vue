@@ -6,8 +6,11 @@
         <el-button type="success" @click="$router.push('/products/import')">
           <el-icon><Upload /></el-icon>导入商品
         </el-button>
-        <el-button type="primary" @click="handleExport">
-          <el-icon><Download /></el-icon>导出标签
+        <el-button type="primary" @click="handleExportSelected" :disabled="selectedProducts.length === 0">
+          <el-icon><Download /></el-icon>导出Excel ({{ selectedProducts.length }})
+        </el-button>
+        <el-button @click="handleCopy" :disabled="selectedProducts.length !== 1">
+          <el-icon><CopyDocument /></el-icon>复制
         </el-button>
         <el-button type="primary" @click="showAddDialog">
           <el-icon><Plus /></el-icon>新增商品
@@ -21,33 +24,75 @@
         v-model="searchKeyword"
         placeholder="搜索商品名称/款号/条码"
         clearable
+        style="width: 200px"
         @keyup.enter="loadProducts"
       >
         <template #prefix>
           <el-icon><Search /></el-icon>
         </template>
       </el-input>
+      <el-date-picker
+        v-model="dateRange"
+        type="daterange"
+        start-placeholder="入库时间起"
+        end-placeholder="入库时间止"
+        format="YYYY-MM-DD"
+        value-format="YYYY-MM-DD"
+        style="width: 260px"
+      />
+      <el-input-number
+        v-model="exportCountMin"
+        :min="0"
+        placeholder="导出次数≥"
+        controls-position="right"
+        style="width: 120px"
+      />
+      <el-input-number
+        v-model="exportCountMax"
+        :min="0"
+        placeholder="导出次数≤"
+        controls-position="right"
+        style="width: 120px"
+      />
       <el-button type="primary" @click="loadProducts">搜索</el-button>
       <el-button @click="resetSearch">重置</el-button>
     </div>
 
     <!-- 商品表格 -->
-    <el-table :data="products" v-loading="loading" stripe border>
+    <el-table
+      :data="products"
+      v-loading="loading"
+      stripe
+      border
+      @selection-change="handleSelectionChange"
+    >
+      <el-table-column type="selection" width="50" fixed />
       <el-table-column prop="barcode" label="条码" width="140" fixed />
       <el-table-column prop="name" label="商品名称" min-width="150" show-overflow-tooltip />
-      <el-table-column prop="style_no" label="款号" width="120" />
-      <el-table-column prop="category" label="类别" width="100" />
-      <el-table-column prop="color" label="颜色" width="80" />
-      <el-table-column prop="size" label="尺码" width="80" />
-      <el-table-column prop="purchase_price" label="进货价" width="100">
+      <el-table-column prop="style_no" label="款号" width="100" />
+      <el-table-column prop="category" label="类别" width="80" />
+      <el-table-column prop="color" label="颜色" width="70" />
+      <el-table-column prop="size" label="尺码" width="70" />
+      <el-table-column prop="fabric1" label="面料1" width="80" show-overflow-tooltip />
+      <el-table-column prop="fabric1_ratio" label="比例" width="60" />
+      <el-table-column prop="fabric2" label="面料2" width="80" show-overflow-tooltip />
+      <el-table-column prop="fabric2_ratio" label="比例" width="60" />
+      <el-table-column prop="fabric3" label="面料3" width="80" show-overflow-tooltip />
+      <el-table-column prop="fabric3_ratio" label="比例" width="60" />
+      <el-table-column prop="fabric4" label="面料4" width="80" show-overflow-tooltip />
+      <el-table-column prop="fabric4_ratio" label="比例" width="60" />
+      <el-table-column prop="fabric5" label="面料5" width="80" show-overflow-tooltip />
+      <el-table-column prop="fabric5_ratio" label="比例" width="60" />
+      <el-table-column prop="purchase_price" label="进货价" width="80">
         <template #default="{ row }">¥{{ row.purchase_price }}</template>
       </el-table-column>
-      <el-table-column prop="sale_price" label="销售价" width="100">
+      <el-table-column prop="sale_price" label="销售价" width="80">
         <template #default="{ row }">¥{{ row.sale_price }}</template>
       </el-table-column>
-      <el-table-column prop="stock_quantity" label="库存" width="80" />
-      <el-table-column prop="sold_quantity" label="已售" width="80" />
-      <el-table-column label="操作" width="180" fixed="right">
+      <el-table-column prop="stock_quantity" label="库存" width="60" />
+      <el-table-column prop="export_count" label="导出次数" width="80" />
+      <el-table-column prop="created_at" label="入库时间" width="160" />
+      <el-table-column label="操作" width="120" fixed="right">
         <template #default="{ row }">
           <el-button size="small" @click="editProduct(row)">编辑</el-button>
           <el-button size="small" type="danger" @click="deleteProduct(row)">删除</el-button>
@@ -70,8 +115,8 @@
     <!-- 新增/编辑对话框 -->
     <el-dialog
       v-model="dialogVisible"
-      :title="isEdit ? '编辑商品' : '新增商品'"
-      width="700px"
+      :title="dialogTitle"
+      width="900px"
       destroy-on-close
     >
       <el-form :model="form" label-width="100px" :rules="rules" ref="formRef">
@@ -135,6 +180,68 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <!-- 面料信息 -->
+        <el-divider content-position="left">面料信息</el-divider>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="面料1">
+              <el-input v-model="form.fabric1" placeholder="请输入面料1" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="面料1比例">
+              <el-input v-model="form.fabric1_ratio" placeholder="如：60%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="面料2">
+              <el-input v-model="form.fabric2" placeholder="请输入面料2" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="面料2比例">
+              <el-input v-model="form.fabric2_ratio" placeholder="如：40%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="面料3">
+              <el-input v-model="form.fabric3" placeholder="请输入面料3" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="面料3比例">
+              <el-input v-model="form.fabric3_ratio" placeholder="如：30%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="面料4">
+              <el-input v-model="form.fabric4" placeholder="请输入面料4" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="面料4比例">
+              <el-input v-model="form.fabric4_ratio" placeholder="如：20%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="面料5">
+              <el-input v-model="form.fabric5" placeholder="请输入面料5" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="面料5比例">
+              <el-input v-model="form.fabric5_ratio" placeholder="如：10%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="等级">
@@ -157,24 +264,35 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getProductList, createProduct, updateProduct, deleteProduct as deleteProductApi, exportProducts } from '@/api/product'
+import { getProductList, createProduct, updateProduct, deleteProduct as deleteProductApi, exportSelectedProducts } from '@/api/product'
 
 const products = ref([])
 const loading = ref(false)
 const searchKeyword = ref('')
+const dateRange = ref([])
+const exportCountMin = ref(null)
+const exportCountMax = ref(null)
 const currentPage = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
+const selectedProducts = ref([])
 
 const dialogVisible = ref(false)
 const isEdit = ref(false)
+const isCopy = ref(false)
 const editId = ref(null)
 const formRef = ref(null)
 const submitting = ref(false)
 
-const form = ref({
+const dialogTitle = computed(() => {
+  if (isCopy.value) return '复制商品'
+  if (isEdit.value) return '编辑商品'
+  return '新增商品'
+})
+
+const defaultForm = {
   name: '',
   barcode: '',
   style_no: '',
@@ -185,9 +303,21 @@ const form = ref({
   sale_price: 0,
   supplier: '',
   stock_quantity: 0,
-  grade: '',
-  origin: '',
-})
+  fabric1: '',
+  fabric1_ratio: '',
+  fabric2: '',
+  fabric2_ratio: '',
+  fabric3: '',
+  fabric3_ratio: '',
+  fabric4: '',
+  fabric4_ratio: '',
+  fabric5: '',
+  fabric5_ratio: '',
+  grade: '合格品',
+  origin: '中国',
+}
+
+const form = ref({ ...defaultForm })
 
 const rules = {
   name: [{ required: true, message: '请输入商品名称', trigger: 'blur' }],
@@ -196,11 +326,22 @@ const rules = {
 const loadProducts = async () => {
   loading.value = true
   try {
-    const res = await getProductList({
+    const params = {
       page: currentPage.value,
       size: pageSize.value,
       keyword: searchKeyword.value,
-    })
+    }
+    if (dateRange.value && dateRange.value.length === 2) {
+      params.date_from = dateRange.value[0]
+      params.date_to = dateRange.value[1]
+    }
+    if (exportCountMin.value !== null) {
+      params.export_count_min = exportCountMin.value
+    }
+    if (exportCountMax.value !== null) {
+      params.export_count_max = exportCountMax.value
+    }
+    const res = await getProductList(params)
     products.value = res.data.items
     total.value = res.data.total
   } catch (error) {
@@ -212,34 +353,44 @@ const loadProducts = async () => {
 
 const resetSearch = () => {
   searchKeyword.value = ''
+  dateRange.value = []
+  exportCountMin.value = null
+  exportCountMax.value = null
   currentPage.value = 1
   loadProducts()
 }
 
+const handleSelectionChange = (selection) => {
+  selectedProducts.value = selection
+}
+
 const showAddDialog = () => {
   isEdit.value = false
+  isCopy.value = false
   editId.value = null
-  form.value = {
-    name: '',
-    barcode: '',
-    style_no: '',
-    category: '',
-    color: '',
-    size: '',
-    purchase_price: 0,
-    sale_price: 0,
-    supplier: '',
-    stock_quantity: 0,
-    grade: '',
-    origin: '',
-  }
+  form.value = { ...defaultForm }
   dialogVisible.value = true
 }
 
 const editProduct = (row) => {
   isEdit.value = true
+  isCopy.value = false
   editId.value = row.id
   form.value = { ...row }
+  dialogVisible.value = true
+}
+
+const handleCopy = () => {
+  if (selectedProducts.value.length !== 1) return
+  const source = selectedProducts.value[0]
+  isEdit.value = false
+  isCopy.value = true
+  editId.value = null
+  form.value = {
+    ...source,
+    barcode: '', // 条码留空，自动生成
+    name: source.name + ' (副本)',
+  }
   dialogVisible.value = true
 }
 
@@ -253,7 +404,7 @@ const submitForm = async () => {
       ElMessage.success('更新成功')
     } else {
       await createProduct(form.value)
-      ElMessage.success('创建成功')
+      ElMessage.success(isCopy.value ? '复制成功' : '创建成功')
     }
 
     dialogVisible.value = false
@@ -282,17 +433,24 @@ const deleteProduct = async (row) => {
   }
 }
 
-const handleExport = async () => {
+const handleExportSelected = async () => {
+  if (selectedProducts.value.length === 0) {
+    ElMessage.warning('请先选择要导出的商品')
+    return
+  }
   try {
-    const res = await exportProducts('label')
+    const productIds = selectedProducts.value.map(p => p.id)
+    const res = await exportSelectedProducts(productIds)
     const blob = new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
     const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = '商品标签数据.xlsx'
+    link.download = '商品数据.xlsx'
     link.click()
     window.URL.revokeObjectURL(url)
     ElMessage.success('导出成功')
+    // 刷新列表，更新导出次数
+    loadProducts()
   } catch (error) {
     ElMessage.error('导出失败')
   }
@@ -306,5 +464,13 @@ onMounted(() => {
 <style scoped>
 .product-list {
   padding: 20px;
+}
+
+.search-bar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  align-items: center;
 }
 </style>

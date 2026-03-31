@@ -38,10 +38,13 @@ class ExcelService:
         '产地': 'origin',
     }
 
-    # 导出列（标签打印用）
-    LABEL_COLUMNS = [
+    # 导出列（完整商品数据）
+    EXPORT_COLUMNS = [
         '条码', '商品名称', '款号', '类别', '尺码', '颜色',
-        '进货价', '销售价', '供应商', '等级', '产地',
+        '进货价', '销售价', '供应商',
+        '面料1', '面料1比例', '面料2', '面料2比例', '面料3', '面料3比例',
+        '面料4', '面料4比例', '面料5', '面料5比例',
+        '等级', '产地',
     ]
 
     @staticmethod
@@ -142,10 +145,10 @@ class ExcelService:
             # 创建工作簿
             wb = Workbook()
             ws = wb.active
-            ws.title = '商品标签数据'
+            ws.title = '商品数据'
 
             # 写入表头
-            for col_idx, header in enumerate(ExcelService.LABEL_COLUMNS, start=1):
+            for col_idx, header in enumerate(ExcelService.EXPORT_COLUMNS, start=1):
                 cell = ws.cell(row=1, column=col_idx, value=header)
                 cell.font = cell.font.copy(bold=True)
 
@@ -163,8 +166,18 @@ class ExcelService:
                 ws.cell(row=row_idx, column=7, value=float(product.purchase_price) if product.purchase_price else 0)
                 ws.cell(row=row_idx, column=8, value=float(product.sale_price) if product.sale_price else 0)
                 ws.cell(row=row_idx, column=9, value=product.supplier)
-                ws.cell(row=row_idx, column=10, value=product.grade)
-                ws.cell(row=row_idx, column=11, value=product.origin)
+                ws.cell(row=row_idx, column=10, value=product.fabric1)
+                ws.cell(row=row_idx, column=11, value=product.fabric1_ratio)
+                ws.cell(row=row_idx, column=12, value=product.fabric2)
+                ws.cell(row=row_idx, column=13, value=product.fabric2_ratio)
+                ws.cell(row=row_idx, column=14, value=product.fabric3)
+                ws.cell(row=row_idx, column=15, value=product.fabric3_ratio)
+                ws.cell(row=row_idx, column=16, value=product.fabric4)
+                ws.cell(row=row_idx, column=17, value=product.fabric4_ratio)
+                ws.cell(row=row_idx, column=18, value=product.fabric5)
+                ws.cell(row=row_idx, column=19, value=product.fabric5_ratio)
+                ws.cell(row=row_idx, column=20, value=product.grade)
+                ws.cell(row=row_idx, column=21, value=product.origin)
 
             # 调整列宽
             for col in ws.columns:
@@ -180,7 +193,82 @@ class ExcelService:
                 ws.column_dimensions[column].width = adjusted_width
 
             # 保存文件
-            filename = f"商品标签数据_{datetime.now().strftime('%Y%m%d%H%M%S')}.xlsx"
+            filename = f"商品数据_{datetime.now().strftime('%Y%m%d%H%M%S')}.xlsx"
+            filepath = os.path.join(current_app.config['EXPORT_FOLDER'], filename)
+            wb.save(filepath)
+
+            return filepath
+
+        except Exception as e:
+            raise Exception(f'导出失败: {str(e)}')
+
+    @staticmethod
+    def export_selected_products(product_ids):
+        """
+        导出选中的商品数据
+
+        Args:
+            product_ids: 商品ID列表
+
+        Returns:
+            Excel 文件路径
+        """
+        try:
+            # 创建工作簿
+            wb = Workbook()
+            ws = wb.active
+            ws.title = '商品数据'
+
+            # 写入表头
+            for col_idx, header in enumerate(ExcelService.EXPORT_COLUMNS, start=1):
+                cell = ws.cell(row=1, column=col_idx, value=header)
+                cell.font = cell.font.copy(bold=True)
+
+            # 查询选中的商品
+            products = Product.query.filter(
+                Product.id.in_(product_ids),
+                Product.is_active == 1
+            ).order_by(Product.id).all()
+
+            # 写入数据
+            for row_idx, product in enumerate(products, start=2):
+                ws.cell(row=row_idx, column=1, value=product.barcode)
+                ws.cell(row=row_idx, column=2, value=product.name)
+                ws.cell(row=row_idx, column=3, value=product.style_no)
+                ws.cell(row=row_idx, column=4, value=product.category)
+                ws.cell(row=row_idx, column=5, value=product.size)
+                ws.cell(row=row_idx, column=6, value=product.color)
+                ws.cell(row=row_idx, column=7, value=float(product.purchase_price) if product.purchase_price else 0)
+                ws.cell(row=row_idx, column=8, value=float(product.sale_price) if product.sale_price else 0)
+                ws.cell(row=row_idx, column=9, value=product.supplier)
+                ws.cell(row=row_idx, column=10, value=product.fabric1)
+                ws.cell(row=row_idx, column=11, value=product.fabric1_ratio)
+                ws.cell(row=row_idx, column=12, value=product.fabric2)
+                ws.cell(row=row_idx, column=13, value=product.fabric2_ratio)
+                ws.cell(row=row_idx, column=14, value=product.fabric3)
+                ws.cell(row=row_idx, column=15, value=product.fabric3_ratio)
+                ws.cell(row=row_idx, column=16, value=product.fabric4)
+                ws.cell(row=row_idx, column=17, value=product.fabric4_ratio)
+                ws.cell(row=row_idx, column=18, value=product.fabric5)
+                ws.cell(row=row_idx, column=19, value=product.fabric5_ratio)
+                ws.cell(row=row_idx, column=20, value=product.grade)
+                ws.cell(row=row_idx, column=21, value=product.origin)
+
+            # 调整列宽
+            for col in ws.columns:
+                max_length = 0
+                column = col[0].column_letter
+                for cell in col:
+                    try:
+                        if len(str(cell.value)) > max_length:
+                            max_length = len(str(cell.value))
+                    except:
+                        pass
+                adjusted_width = min(max_length + 2, 30)
+                ws.column_dimensions[column].width = adjusted_width
+
+            # 保存文件
+            filename = f"商品数据_{datetime.now().strftime('%Y%m%d%H%M%S')}.xlsx"
             filepath = os.path.join(current_app.config['EXPORT_FOLDER'], filename)
             wb.save(filepath)
 

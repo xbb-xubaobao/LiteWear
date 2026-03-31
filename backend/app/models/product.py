@@ -42,6 +42,7 @@ class Product(db.Model):
     exp4 = db.Column(db.String(255), comment='扩展字段4')
     exp5 = db.Column(db.String(255), comment='扩展字段5')
     exp6 = db.Column(db.String(255), comment='扩展字段6')
+    export_count = db.Column(db.Integer, default=0, comment='导出次数')
 
     created_at = db.Column(db.DateTime, default=datetime.now, comment='创建时间')
     updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now, comment='更新时间')
@@ -82,6 +83,7 @@ class Product(db.Model):
             'exp4': self.exp4,
             'exp5': self.exp5,
             'exp6': self.exp6,
+            'export_count': self.export_count or 0,
             'created_at': self.created_at.strftime('%Y-%m-%d %H:%M:%S') if self.created_at else None,
             'updated_at': self.updated_at.strftime('%Y-%m-%d %H:%M:%S') if self.updated_at else None,
             'is_active': self.is_active,

@@ -47,6 +47,7 @@ BEGIN
         exp4 NVARCHAR(255),
         exp5 NVARCHAR(255),
         exp6 NVARCHAR(255),
+        export_count INT DEFAULT 0,
         created_at DATETIME2 DEFAULT GETDATE(),
         updated_at DATETIME2 DEFAULT GETDATE(),
         is_active TINYINT DEFAULT 1,

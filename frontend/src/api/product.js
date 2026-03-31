@@ -73,3 +73,13 @@ export function exportProducts(type = 'label') {
     responseType: 'blob',
   })
 }
+
+// 导出选中的商品
+export function exportSelectedProducts(productIds) {
+  return request({
+    url: '/products/export-selected',
+    method: 'post',
+    data: { product_ids: productIds },
+    responseType: 'blob',
+  })
+}

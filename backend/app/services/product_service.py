@@ -87,7 +87,7 @@ class ProductService:
             return False, f'创建商品失败: {str(e)}'
 
     @staticmethod
-    def get_product_list(page=1, size=20, keyword=None):
+    def get_product_list(page=1, size=20, keyword=None, date_from=None, date_to=None, export_count_min=None, export_count_max=None):
         """
         获取商品列表（分页、搜索）
 
@@ -95,6 +95,10 @@ class ProductService:
             page: 页码
             size: 每页数量
             keyword: 搜索关键词
+            date_from: 入库时间起
+            date_to: 入库时间止
+            export_count_min: 导出次数最小值
+            export_count_max: 导出次数最大值
 
         Returns:
             (success, result): 成功返回 (True, {items, total, page, size})，失败返回 (False, error_message)
@@ -112,6 +116,18 @@ class ProductService:
                         Product.barcode.like(search_pattern),
                     )
                 )
+
+            # 入库时间筛选
+            if date_from:
+                query = query.filter(Product.created_at >= date_from)
+            if date_to:
+                query = query.filter(Product.created_at <= date_to)
+
+            # 导出次数筛选
+            if export_count_min is not None:
+                query = query.filter(Product.export_count >= export_count_min)
+            if export_count_max is not None:
+                query = query.filter(Product.export_count <= export_count_max)
 
             # 总数
             total = query.count()
@@ -266,3 +282,33 @@ class ProductService:
                 })
 
         return success_count, failed_count, errors
+
+    @staticmethod
+    def increment_export_count(product_ids):
+        """
+        批量增加导出次数
+
+        Args:
+            product_ids: 商品ID列表
+
+        Returns:
+            (success, count): 成功返回 (True, 更新数量)，失败返回 (False, error_message)
+        """
+        try:
+            if not product_ids:
+                return False, '商品ID列表不能为空'
+
+            count = Product.query.filter(
+                Product.id.in_(product_ids),
+                Product.is_active == 1
+            ).update(
+                {Product.export_count: Product.export_count + 1},
+                synchronize_session=False
+            )
+            db.session.commit()
+
+            return True, count
+
+        except Exception as e:
+            db.session.rollback()
+            return False, f'更新导出次数失败: {str(e)}'
