@@ -1,0 +1,268 @@
+"""
+商品服务 - CRUD 业务逻辑
+"""
+from sqlalchemy import or_
+from app import db
+from app.models.product import Product
+from app.models.inventory import Inventory
+from app.services.barcode_service import BarcodeService
+
+
+class ProductService:
+    """商品服务"""
+
+    @staticmethod
+    def create_product(data):
+        """
+        创建商品
+
+        Args:
+            data: 商品数据字典
+
+        Returns:
+            (success, result): 成功返回 (True, product_dict)，失败返回 (False, error_message)
+        """
+        try:
+            # 验证必填字段
+            if not data.get('name'):
+                return False, '商品名称不能为空'
+
+            # 生成条码
+            barcode = data.get('barcode')
+            if not barcode:
+                barcode = BarcodeService.generate_barcode()
+            else:
+                # 检查条码是否已存在
+                existing = Product.query.filter_by(barcode=barcode).first()
+                if existing:
+                    return False, f'条码 {barcode} 已存在'
+
+            # 创建商品
+            product = Product(
+                barcode=barcode,
+                name=data['name'],
+                style_no=data.get('style_no'),
+                category=data.get('category'),
+                size=data.get('size'),
+                color=data.get('color'),
+                purchase_price=data.get('purchase_price', 0),
+                sale_price=data.get('sale_price', 0),
+                supplier=data.get('supplier'),
+                fabric1=data.get('fabric1'),
+                fabric1_ratio=data.get('fabric1_ratio'),
+                fabric2=data.get('fabric2'),
+                fabric2_ratio=data.get('fabric2_ratio'),
+                fabric3=data.get('fabric3'),
+                fabric3_ratio=data.get('fabric3_ratio'),
+                fabric4=data.get('fabric4'),
+                fabric4_ratio=data.get('fabric4_ratio'),
+                fabric5=data.get('fabric5'),
+                fabric5_ratio=data.get('fabric5_ratio'),
+                grade=data.get('grade'),
+                origin=data.get('origin'),
+                exp1=data.get('exp1'),
+                exp2=data.get('exp2'),
+                exp3=data.get('exp3'),
+                exp4=data.get('exp4'),
+                exp5=data.get('exp5'),
+                exp6=data.get('exp6'),
+            )
+
+            db.session.add(product)
+            db.session.flush()  # 获取 product.id
+
+            # 创建库存记录
+            inventory = Inventory(
+                product_id=product.id,
+                stock_quantity=data.get('stock_quantity', 0),
+                sold_quantity=0,
+            )
+            db.session.add(inventory)
+            db.session.commit()
+
+            return True, product.to_dict()
+
+        except Exception as e:
+            db.session.rollback()
+            return False, f'创建商品失败: {str(e)}'
+
+    @staticmethod
+    def get_product_list(page=1, size=20, keyword=None):
+        """
+        获取商品列表（分页、搜索）
+
+        Args:
+            page: 页码
+            size: 每页数量
+            keyword: 搜索关键词
+
+        Returns:
+            (success, result): 成功返回 (True, {items, total, page, size})，失败返回 (False, error_message)
+        """
+        try:
+            query = Product.query.filter_by(is_active=1)
+
+            # 关键词搜索
+            if keyword:
+                search_pattern = f'%{keyword}%'
+                query = query.filter(
+                    or_(
+                        Product.name.like(search_pattern),
+                        Product.style_no.like(search_pattern),
+                        Product.barcode.like(search_pattern),
+                    )
+                )
+
+            # 总数
+            total = query.count()
+
+            # 分页
+            products = query.order_by(Product.created_at.desc()) \
+                .offset((page - 1) * size) \
+                .limit(size) \
+                .all()
+
+            return True, {
+                'items': [p.to_dict() for p in products],
+                'total': total,
+                'page': page,
+                'size': size,
+                'pages': (total + size - 1) // size,
+            }
+
+        except Exception as e:
+            return False, f'获取商品列表失败: {str(e)}'
+
+    @staticmethod
+    def get_product_by_barcode(barcode):
+        """
+        通过条码获取商品详情
+
+        Args:
+            barcode: 条码编号
+
+        Returns:
+            (success, result): 成功返回 (True, product_dict)，失败返回 (False, error_message)
+        """
+        try:
+            product = Product.query.filter_by(barcode=barcode, is_active=1).first()
+            if not product:
+                return False, f'条码 {barcode} 对应的商品不存在'
+
+            return True, product.to_dict()
+
+        except Exception as e:
+            return False, f'获取商品失败: {str(e)}'
+
+    @staticmethod
+    def get_product_by_id(product_id):
+        """
+        通过ID获取商品详情
+
+        Args:
+            product_id: 商品ID
+
+        Returns:
+            (success, result): 成功返回 (True, product_dict)，失败返回 (False, error_message)
+        """
+        try:
+            product = Product.query.filter_by(id=product_id, is_active=1).first()
+            if not product:
+                return False, f'商品ID {product_id} 不存在'
+
+            return True, product.to_dict()
+
+        except Exception as e:
+            return False, f'获取商品失败: {str(e)}'
+
+    @staticmethod
+    def update_product(product_id, data):
+        """
+        更新商品信息
+
+        Args:
+            product_id: 商品ID
+            data: 更新数据
+
+        Returns:
+            (success, result): 成功返回 (True, product_dict)，失败返回 (False, error_message)
+        """
+        try:
+            product = Product.query.filter_by(id=product_id, is_active=1).first()
+            if not product:
+                return False, f'商品ID {product_id} 不存在'
+
+            # 更新字段
+            updatable_fields = [
+                'name', 'style_no', 'category', 'size', 'color',
+                'purchase_price', 'sale_price', 'supplier',
+                'fabric1', 'fabric1_ratio', 'fabric2', 'fabric2_ratio',
+                'fabric3', 'fabric3_ratio', 'fabric4', 'fabric4_ratio',
+                'fabric5', 'fabric5_ratio', 'grade', 'origin',
+                'exp1', 'exp2', 'exp3', 'exp4', 'exp5', 'exp6',
+            ]
+
+            for field in updatable_fields:
+                if field in data:
+                    setattr(product, field, data[field])
+
+            db.session.commit()
+            return True, product.to_dict()
+
+        except Exception as e:
+            db.session.rollback()
+            return False, f'更新商品失败: {str(e)}'
+
+    @staticmethod
+    def delete_product(product_id):
+        """
+        删除商品（软删除）
+
+        Args:
+            product_id: 商品ID
+
+        Returns:
+            (success, result): 成功返回 (True, None)，失败返回 (False, error_message)
+        """
+        try:
+            product = Product.query.filter_by(id=product_id, is_active=1).first()
+            if not product:
+                return False, f'商品ID {product_id} 不存在'
+
+            product.is_active = 0
+            db.session.commit()
+
+            return True, None
+
+        except Exception as e:
+            db.session.rollback()
+            return False, f'删除商品失败: {str(e)}'
+
+    @staticmethod
+    def batch_create_products(products_data):
+        """
+        批量创建商品
+
+        Args:
+            products_data: 商品数据列表
+
+        Returns:
+            (success_count, failed_count, errors)
+        """
+        success_count = 0
+        failed_count = 0
+        errors = []
+
+        for idx, data in enumerate(products_data):
+            success, result = ProductService.create_product(data)
+            if success:
+                success_count += 1
+            else:
+                failed_count += 1
+                errors.append({
+                    'row': idx + 1,
+                    'data': data,
+                    'error': result,
+                })
+
+        return success_count, failed_count, errors

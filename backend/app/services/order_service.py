@@ -1,0 +1,356 @@
+"""
+订单服务 - 销售订单业务逻辑
+"""
+from datetime import datetime
+from sqlalchemy import func
+from app import db
+from app.models.order import Order
+from app.models.order_detail import OrderDetail
+from app.models.order_price_adjustment import OrderPriceAdjustment
+from app.models.product import Product
+from app.models.inventory import Inventory
+from app.services.barcode_service import BarcodeService
+from app.services.inventory_service import InventoryService
+
+
+class OrderService:
+    """订单服务"""
+
+    @staticmethod
+    def scan_product(barcode):
+        """
+        扫码识别商品
+
+        Args:
+            barcode: 条码编号
+
+        Returns:
+            (success, result): 成功返回 (True, product_info)，失败返回 (False, error_message)
+        """
+        try:
+            product = Product.query.filter_by(barcode=barcode, is_active=1).first()
+            if not product:
+                return False, f'条码 {barcode} 对应的商品不存在'
+
+            inventory = Inventory.query.filter_by(product_id=product.id).first()
+
+            result = product.to_dict()
+            result['in_stock'] = inventory.stock_quantity > 0 if inventory else False
+            result['stock_quantity'] = inventory.stock_quantity if inventory else 0
+
+            return True, result
+
+        except Exception as e:
+            return False, f'扫码识别失败: {str(e)}'
+
+    @staticmethod
+    def create_order(items, discount_amount=0, created_by=None):
+        """
+        创建销售订单
+
+        Args:
+            items: 商品列表 [{'product_id': 1, 'quantity': 2, 'unit_price': 100}, ...]
+            discount_amount: 优惠金额
+            created_by: 操作员
+
+        Returns:
+            (success, result): 成功返回 (True, order_dict)，失败返回 (False, error_message)
+        """
+        try:
+            if not items:
+                return False, '订单明细不能为空'
+
+            # 生成订单号
+            order_no = BarcodeService.generate_order_no()
+
+            # 计算总金额
+            total_amount = 0
+            order_details = []
+
+            for item in items:
+                product_id = item.get('product_id')
+                quantity = item.get('quantity', 1)
+                unit_price = item.get('unit_price')
+
+                # 验证商品
+                product = Product.query.filter_by(id=product_id, is_active=1).first()
+                if not product:
+                    return False, f'商品ID {product_id} 不存在'
+
+                # 检查库存
+                inventory = Inventory.query.filter_by(product_id=product_id).first()
+                if not inventory or inventory.stock_quantity < quantity:
+                    return False, f'商品 {product.name} 库存不足'
+
+                # 使用商品销售价（如果未指定单价）
+                if unit_price is None:
+                    unit_price = float(product.sale_price)
+
+                subtotal = unit_price * quantity
+                total_amount += subtotal
+
+                order_details.append({
+                    'product': product,
+                    'quantity': quantity,
+                    'unit_price': unit_price,
+                    'subtotal': subtotal,
+                    'barcode': product.barcode,
+                })
+
+            # 计算实收金额
+            final_amount = total_amount - discount_amount
+            if final_amount < 0:
+                return False, '优惠金额不能大于订单总金额'
+
+            # 创建订单
+            order = Order(
+                order_no=order_no,
+                total_amount=total_amount,
+                discount_amount=discount_amount,
+                final_amount=final_amount,
+                payment_status='已确认',
+                created_by=created_by,
+                synced=1,
+            )
+            db.session.add(order)
+            db.session.flush()  # 获取 order.id
+
+            # 创建订单明细并扣减库存
+            for detail_data in order_details:
+                detail = OrderDetail(
+                    order_id=order.id,
+                    product_id=detail_data['product'].id,
+                    quantity=detail_data['quantity'],
+                    unit_price=detail_data['unit_price'],
+                    subtotal=detail_data['subtotal'],
+                    barcode=detail_data['barcode'],
+                )
+                db.session.add(detail)
+
+                # 扣减库存
+                inventory = Inventory.query.filter_by(product_id=detail_data['product'].id).first()
+                inventory.stock_quantity -= detail_data['quantity']
+                inventory.sold_quantity += detail_data['quantity']
+                inventory.last_updated = datetime.now()
+
+            # 记录整单折扣
+            if discount_amount > 0:
+                adjustment = OrderPriceAdjustment(
+                    order_id=order.id,
+                    original_price=total_amount,
+                    adjusted_price=final_amount,
+                    adjustment_type='整单折扣',
+                    reason=f'整单优惠 {discount_amount} 元',
+                )
+                db.session.add(adjustment)
+
+            db.session.commit()
+
+            return True, order.to_dict(include_details=True)
+
+        except Exception as e:
+            db.session.rollback()
+            return False, f'创建订单失败: {str(e)}'
+
+    @staticmethod
+    def get_order_list(page=1, size=20, date=None, order_no=None):
+        """
+        获取订单列表
+
+        Args:
+            page: 页码
+            size: 每页数量
+            date: 日期筛选 (YYYY-MM-DD)
+            order_no: 订单号筛选
+
+        Returns:
+            (success, result): 成功返回 (True, {items, total, page, size})，失败返回 (False, error_message)
+        """
+        try:
+            query = Order.query
+
+            # 日期筛选
+            if date:
+                try:
+                    target_date = datetime.strptime(date, '%Y-%m-%d').date()
+                    query = query.filter(
+                        func.cast(Order.created_at, db.Date) == target_date
+                    )
+                except ValueError:
+                    return False, '日期格式错误，请使用 YYYY-MM-DD 格式'
+
+            # 订单号筛选
+            if order_no:
+                query = query.filter(Order.order_no.like(f'%{order_no}%'))
+
+            # 总数
+            total = query.count()
+
+            # 分页
+            orders = query.order_by(Order.created_at.desc()) \
+                .offset((page - 1) * size) \
+                .limit(size) \
+                .all()
+
+            return True, {
+                'items': [order.to_dict() for order in orders],
+                'total': total,
+                'page': page,
+                'size': size,
+                'pages': (total + size - 1) // size,
+            }
+
+        except Exception as e:
+            return False, f'获取订单列表失败: {str(e)}'
+
+    @staticmethod
+    def get_order_detail(order_id):
+        """
+        获取订单详情
+
+        Args:
+            order_id: 订单ID
+
+        Returns:
+            (success, result): 成功返回 (True, order_dict)，失败返回 (False, error_message)
+        """
+        try:
+            order = Order.query.filter_by(id=order_id).first()
+            if not order:
+                return False, f'订单ID {order_id} 不存在'
+
+            return True, order.to_dict(include_details=True)
+
+        except Exception as e:
+            return False, f'获取订单详情失败: {str(e)}'
+
+    @staticmethod
+    def adjust_order_price(order_id, adjustment_type, adjustment_data):
+        """
+        调整订单价格
+
+        Args:
+            order_id: 订单ID
+            adjustment_type: 调整类型 ('item' 单品改价, 'order' 整单折扣)
+            adjustment_data: 调整数据
+
+        Returns:
+            (success, result): 成功返回 (True, order_dict)，失败返回 (False, error_message)
+        """
+        try:
+            order = Order.query.filter_by(id=order_id).first()
+            if not order:
+                return False, f'订单ID {order_id} 不存在'
+
+            if adjustment_type == 'item':
+                # 单品改价
+                detail_id = adjustment_data.get('order_detail_id')
+                new_price = adjustment_data.get('new_price')
+                reason = adjustment_data.get('reason', '')
+
+                if not detail_id:
+                    return False, '订单明细ID不能为空'
+                if new_price is None:
+                    return False, '新价格不能为空'
+
+                detail = OrderDetail.query.filter_by(id=detail_id, order_id=order_id).first()
+                if not detail:
+                    return False, f'订单明细ID {detail_id} 不存在'
+
+                original_price = float(detail.unit_price)
+                price_diff = (original_price - new_price) * detail.quantity
+
+                # 记录价格调整
+                adjustment = OrderPriceAdjustment(
+                    order_id=order_id,
+                    order_detail_id=detail_id,
+                    original_price=original_price,
+                    adjusted_price=new_price,
+                    adjustment_type='单品改价',
+                    reason=reason,
+                )
+                db.session.add(adjustment)
+
+                # 更新订单明细
+                detail.unit_price = new_price
+                detail.subtotal = new_price * detail.quantity
+
+                # 重新计算订单总金额
+                total_amount = sum(float(d.subtotal) for d in order.order_details)
+                order.total_amount = total_amount
+                order.final_amount = total_amount - float(order.discount_amount)
+
+            elif adjustment_type == 'order':
+                # 整单折扣
+                discount_amount = adjustment_data.get('discount_amount')
+                reason = adjustment_data.get('reason', '')
+
+                if discount_amount is None:
+                    return False, '优惠金额不能为空'
+
+                if discount_amount < 0:
+                    return False, '优惠金额不能为负数'
+
+                total_amount = float(order.total_amount)
+                if discount_amount > total_amount:
+                    return False, '优惠金额不能大于订单总金额'
+
+                # 记录价格调整
+                adjustment = OrderPriceAdjustment(
+                    order_id=order_id,
+                    original_price=total_amount,
+                    adjusted_price=total_amount - discount_amount,
+                    adjustment_type='整单折扣',
+                    reason=reason,
+                )
+                db.session.add(adjustment)
+
+                # 更新订单
+                order.discount_amount = discount_amount
+                order.final_amount = total_amount - discount_amount
+
+            else:
+                return False, f'不支持的调整类型: {adjustment_type}'
+
+            db.session.commit()
+
+            return True, order.to_dict(include_details=True)
+
+        except Exception as e:
+            db.session.rollback()
+            return False, f'调整订单价格失败: {str(e)}'
+
+    @staticmethod
+    def upload_offline_orders(orders_data):
+        """
+        上传离线订单
+
+        Args:
+            orders_data: 离线订单数据列表
+
+        Returns:
+            (success_orders, failed_orders)
+        """
+        success_orders = []
+        failed_orders = []
+
+        for order_data in orders_data:
+            items = order_data.get('items', [])
+            discount_amount = order_data.get('discount_amount', 0)
+            created_by = order_data.get('created_by')
+            original_order_no = order_data.get('order_no')
+
+            success, result = OrderService.create_order(items, discount_amount, created_by)
+            if success:
+                success_orders.append({
+                    'original_order_no': original_order_no,
+                    'new_order_no': result['order_no'],
+                    'order_id': result['id'],
+                })
+            else:
+                failed_orders.append({
+                    'original_order_no': original_order_no,
+                    'error': result,
+                })
+
+        return success_orders, failed_orders

@@ -1,0 +1,181 @@
+<template>
+  <div class="inventory-check">
+    <div class="page-header">
+      <h2 class="page-title">库存管理</h2>
+      <el-button type="primary" @click="handleExport">
+        <el-icon><Download /></el-icon>导出盘点表
+      </el-button>
+    </div>
+
+    <!-- 搜索栏 -->
+    <div class="search-bar">
+      <el-input
+        v-model="searchKeyword"
+        placeholder="搜索商品名称/款号/条码"
+        clearable
+        @keyup.enter="loadInventory"
+      >
+        <template #prefix>
+          <el-icon><Search /></el-icon>
+        </template>
+      </el-input>
+      <el-button type="primary" @click="loadInventory">搜索</el-button>
+      <el-button @click="resetSearch">重置</el-button>
+    </div>
+
+    <!-- 库存表格 -->
+    <el-table :data="inventoryList" v-loading="loading" stripe border>
+      <el-table-column prop="product_barcode" label="条码" width="140" />
+      <el-table-column prop="product_name" label="商品名称" min-width="150" show-overflow-tooltip />
+      <el-table-column prop="product_style_no" label="款号" width="120" />
+      <el-table-column prop="product_color" label="颜色" width="80" />
+      <el-table-column prop="product_size" label="尺码" width="80" />
+      <el-table-column prop="stock_quantity" label="在库数量" width="100">
+        <template #default="{ row }">
+          <el-tag :type="row.stock_quantity > 0 ? 'success' : 'danger'">
+            {{ row.stock_quantity }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="sold_quantity" label="已售数量" width="100" />
+      <el-table-column label="总数量" width="100">
+        <template #default="{ row }">
+          {{ row.stock_quantity + row.sold_quantity }}
+        </template>
+      </el-table-column>
+      <el-table-column prop="last_updated" label="最后更新" width="160" />
+      <el-table-column label="操作" width="180" fixed="right">
+        <template #default="{ row }">
+          <el-button size="small" @click="showAdjustDialog(row)">调整库存</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <!-- 调整库存对话框 -->
+    <el-dialog v-model="adjustDialogVisible" title="调整库存" width="500px" destroy-on-close>
+      <el-form :model="adjustForm" label-width="100px">
+        <el-form-item label="商品">
+          <el-input :value="adjustForm.productName" disabled />
+        </el-form-item>
+        <el-form-item label="调整类型">
+          <el-radio-group v-model="adjustForm.type">
+            <el-radio label="in">入库（增加）</el-radio>
+            <el-radio label="out">出库（减少）</el-radio>
+            <el-radio label="set">直接设置</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item :label="adjustForm.type === 'set' ? '在库数量' : '数量'">
+          <el-input-number v-model="adjustForm.quantity" :min="0" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="已售数量" v-if="adjustForm.type === 'set'">
+          <el-input-number v-model="adjustForm.soldQuantity" :min="0" style="width: 100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="adjustDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitAdjust" :loading="adjusting">确定</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { getInventoryCheckList, updateInventory, adjustInventory } from '@/api/inventory'
+import { exportProducts } from '@/api/product'
+
+const inventoryList = ref([])
+const loading = ref(false)
+const searchKeyword = ref('')
+
+const adjustDialogVisible = ref(false)
+const adjusting = ref(false)
+const adjustForm = ref({
+  productId: null,
+  productName: '',
+  type: 'in',
+  quantity: 0,
+  soldQuantity: 0,
+})
+
+const loadInventory = async () => {
+  loading.value = true
+  try {
+    const res = await getInventoryCheckList(searchKeyword.value)
+    inventoryList.value = res.data
+  } catch (error) {
+    ElMessage.error('加载库存列表失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+const resetSearch = () => {
+  searchKeyword.value = ''
+  loadInventory()
+}
+
+const showAdjustDialog = (row) => {
+  adjustForm.value = {
+    productId: row.product_id,
+    productName: `${row.product_barcode} - ${row.product_name}`,
+    type: 'in',
+    quantity: 0,
+    soldQuantity: row.sold_quantity,
+  }
+  adjustDialogVisible.value = true
+}
+
+const submitAdjust = async () => {
+  adjusting.value = true
+  try {
+    if (adjustForm.value.type === 'set') {
+      await adjustInventory({
+        product_id: adjustForm.value.productId,
+        stock_quantity: adjustForm.value.quantity,
+        sold_quantity: adjustForm.value.soldQuantity,
+      })
+    } else {
+      await updateInventory({
+        product_id: adjustForm.value.productId,
+        quantity: adjustForm.value.quantity,
+        type: adjustForm.value.type,
+      })
+    }
+    ElMessage.success('库存调整成功')
+    adjustDialogVisible.value = false
+    loadInventory()
+  } catch (error) {
+    ElMessage.error('库存调整失败: ' + (error.message || '未知错误'))
+  } finally {
+    adjusting.value = false
+  }
+}
+
+const handleExport = async () => {
+  try {
+    const res = await exportProducts('inventory')
+    const blob = new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = '库存盘点表.xlsx'
+    link.click()
+    window.URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch (error) {
+    ElMessage.error('导出失败')
+  }
+}
+
+onMounted(() => {
+  loadInventory()
+})
+</script>
+
+<style scoped>
+.inventory-check {
+  padding: 20px;
+}
+</style>

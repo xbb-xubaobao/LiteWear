@@ -1,0 +1,25 @@
+# 服装入库销售管理系统 - Python 依赖
+
+# Web 框架
+Flask==3.0.0
+Flask-CORS==4.0.0
+
+# 数据库 ORM
+SQLAlchemy==2.0.23
+Flask-SQLAlchemy==3.1.1
+
+# SQL Server 驱动
+pyodbc==5.0.1
+
+# Excel 处理
+openpyxl==3.1.2
+
+# 表单验证
+WTForms==3.1.1
+
+# 开发工具
+python-dotenv==1.0.0
+
+# 测试
+pytest==7.4.3
+pytest-flask==1.3.0
