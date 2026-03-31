@@ -25,7 +25,7 @@ if %errorlevel% neq 0 (
 echo.
 echo [3/3] 启动后端服务...
 echo.
-echo 服务地址: http://0.0.0.0:8080
+echo 服务地址: http://0.0.0.0:16601
 echo API 前缀: /api/v1
 echo.
 python run.py

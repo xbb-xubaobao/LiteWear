@@ -27,7 +27,7 @@ if %errorlevel% neq 0 (
 echo.
 echo [3/3] 启动前端开发服务器...
 echo.
-echo 服务地址: http://localhost:3000
+echo 服务地址: http://localhost:16701
 echo.
 call npm run dev
 

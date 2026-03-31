@@ -6,7 +6,7 @@ from sqlalchemy import func
 from app import db
 from app.models.order import Order
 from app.models.order_detail import OrderDetail
-from app.models.order_price_adjustment import OrderPriceAdjustment
+from app.models.price_adjustment import OrderPriceAdjustment
 from app.models.product import Product
 from app.models.inventory import Inventory
 from app.services.barcode_service import BarcodeService
