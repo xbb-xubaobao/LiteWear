@@ -120,8 +120,13 @@ const handleImport = async () => {
 }
 
 const downloadTemplate = () => {
-  // 创建模板 Excel
-  const headers = ['商品名称', '款号', '类别', '尺码', '颜色', '进货价', '销售价', '供应商', '等级', '产地']
+  // 创建模板 Excel - 包含面料信息和初始库存
+  const headers = [
+    '商品名称', '款号', '类别', '尺码', '颜色', '进货价', '销售价', '供应商',
+    '面料1', '面料1比例', '面料2', '面料2比例', '面料3', '面料3比例',
+    '面料4', '面料4比例', '面料5', '面料5比例',
+    '等级', '产地', '初始库存'
+  ]
   const csvContent = headers.join(',') + '\n'
   const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8' })
   const url = window.URL.createObjectURL(blob)

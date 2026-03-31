@@ -1,8 +1,12 @@
 <template>
   <div class="product-list">
+    <!-- 页面头部 -->
     <div class="page-header">
-      <h2 class="page-title">商品管理</h2>
-      <div>
+      <div class="page-title">
+        <el-icon><Goods /></el-icon>
+        <span>商品管理</span>
+      </div>
+      <div class="header-actions">
         <el-button type="success" @click="$router.push('/products/import')">
           <el-icon><Upload /></el-icon>导入商品
         </el-button>
@@ -24,7 +28,7 @@
         v-model="searchKeyword"
         placeholder="搜索商品名称/款号/条码"
         clearable
-        style="width: 200px"
+        class="search-input"
         @keyup.enter="loadProducts"
       >
         <template #prefix>
@@ -38,79 +42,103 @@
         end-placeholder="入库时间止"
         format="YYYY-MM-DD"
         value-format="YYYY-MM-DD"
-        style="width: 260px"
+        class="date-picker"
       />
-      <el-input-number
-        v-model="exportCountMin"
-        :min="0"
-        placeholder="导出次数≥"
-        controls-position="right"
-        style="width: 120px"
-      />
-      <el-input-number
-        v-model="exportCountMax"
-        :min="0"
-        placeholder="导出次数≤"
-        controls-position="right"
-        style="width: 120px"
-      />
-      <el-button type="primary" @click="loadProducts">搜索</el-button>
-      <el-button @click="resetSearch">重置</el-button>
+      <div class="export-count-filter">
+        <el-input-number
+          v-model="exportCountMin"
+          :min="0"
+          placeholder="导出次数≥"
+          controls-position="right"
+          class="count-input"
+        />
+        <span class="separator">-</span>
+        <el-input-number
+          v-model="exportCountMax"
+          :min="0"
+          placeholder="导出次数≤"
+          controls-position="right"
+          class="count-input"
+        />
+      </div>
+      <el-button type="primary" @click="loadProducts">
+        <el-icon><Search /></el-icon>搜索
+      </el-button>
+      <el-button @click="resetSearch">
+        <el-icon><Refresh /></el-icon>重置
+      </el-button>
     </div>
 
     <!-- 商品表格 -->
-    <el-table
-      :data="products"
-      v-loading="loading"
-      stripe
-      border
-      @selection-change="handleSelectionChange"
-    >
-      <el-table-column type="selection" width="50" fixed />
-      <el-table-column prop="barcode" label="条码" width="140" fixed />
-      <el-table-column prop="name" label="商品名称" min-width="150" show-overflow-tooltip />
-      <el-table-column prop="style_no" label="款号" width="100" />
-      <el-table-column prop="category" label="类别" width="80" />
-      <el-table-column prop="color" label="颜色" width="70" />
-      <el-table-column prop="size" label="尺码" width="70" />
-      <el-table-column prop="fabric1" label="面料1" width="80" show-overflow-tooltip />
-      <el-table-column prop="fabric1_ratio" label="比例" width="60" />
-      <el-table-column prop="fabric2" label="面料2" width="80" show-overflow-tooltip />
-      <el-table-column prop="fabric2_ratio" label="比例" width="60" />
-      <el-table-column prop="fabric3" label="面料3" width="80" show-overflow-tooltip />
-      <el-table-column prop="fabric3_ratio" label="比例" width="60" />
-      <el-table-column prop="fabric4" label="面料4" width="80" show-overflow-tooltip />
-      <el-table-column prop="fabric4_ratio" label="比例" width="60" />
-      <el-table-column prop="fabric5" label="面料5" width="80" show-overflow-tooltip />
-      <el-table-column prop="fabric5_ratio" label="比例" width="60" />
-      <el-table-column prop="purchase_price" label="进货价" width="80">
-        <template #default="{ row }">¥{{ row.purchase_price }}</template>
-      </el-table-column>
-      <el-table-column prop="sale_price" label="销售价" width="80">
-        <template #default="{ row }">¥{{ row.sale_price }}</template>
-      </el-table-column>
-      <el-table-column prop="stock_quantity" label="库存" width="60" />
-      <el-table-column prop="export_count" label="导出次数" width="80" />
-      <el-table-column prop="created_at" label="入库时间" width="160" />
-      <el-table-column label="操作" width="120" fixed="right">
-        <template #default="{ row }">
-          <el-button size="small" @click="editProduct(row)">编辑</el-button>
-          <el-button size="small" type="danger" @click="deleteProduct(row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-container">
+      <el-table
+        ref="tableRef"
+        :data="products"
+        v-loading="loading"
+        stripe
+        border
+        highlight-current-row
+        @selection-change="handleSelectionChange"
+        @row-click="handleRowClick"
+        class="product-table"
+      >
+        <el-table-column type="selection" width="50" fixed />
+        <el-table-column prop="style_no" label="款号" width="100" fixed show-overflow-tooltip />
+        <el-table-column prop="name" label="商品名称" width="150" fixed show-overflow-tooltip />
+        <el-table-column prop="barcode" label="条码" width="140" show-overflow-tooltip />
+        <el-table-column prop="created_at" label="入库时间" width="160" />
+        <el-table-column prop="purchase_price" label="进货价" width="90">
+          <template #default="{ row }">
+            <span class="price">¥{{ row.purchase_price }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="sale_price" label="销售价" width="90">
+          <template #default="{ row }">
+            <span class="price sale">¥{{ row.sale_price }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="stock_quantity" label="库存" width="70">
+          <template #default="{ row }">
+            <el-tag :type="row.stock_quantity > 0 ? 'success' : 'danger'" size="small">
+              {{ row.stock_quantity }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="export_count" label="导出次数" width="80" />
+        <el-table-column prop="category" label="类别" width="80" show-overflow-tooltip />
+        <el-table-column prop="color" label="颜色" width="70" />
+        <el-table-column prop="size" label="尺码" width="70" />
+        <el-table-column prop="fabric1" label="面料1" width="80" show-overflow-tooltip />
+        <el-table-column prop="fabric1_ratio" label="比例" width="60" />
+        <el-table-column prop="fabric2" label="面料2" width="80" show-overflow-tooltip />
+        <el-table-column prop="fabric2_ratio" label="比例" width="60" />
+        <el-table-column prop="fabric3" label="面料3" width="80" show-overflow-tooltip />
+        <el-table-column prop="fabric3_ratio" label="比例" width="60" />
+        <el-table-column prop="fabric4" label="面料4" width="80" show-overflow-tooltip />
+        <el-table-column prop="fabric4_ratio" label="比例" width="60" />
+        <el-table-column prop="fabric5" label="面料5" width="80" show-overflow-tooltip />
+        <el-table-column prop="fabric5_ratio" label="比例" width="60" />
+        <el-table-column label="操作" width="120" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" type="primary" link @click.stop="editProduct(row)">编辑</el-button>
+            <el-button size="small" type="danger" link @click.stop="deleteProduct(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <!-- 分页 -->
-    <el-pagination
-      v-model:current-page="currentPage"
-      v-model:page-size="pageSize"
-      :page-sizes="[10, 20, 50, 100]"
-      :total="total"
-      layout="total, sizes, prev, pager, next, jumper"
-      @size-change="loadProducts"
-      @current-change="loadProducts"
-      style="margin-top: 20px; justify-content: center;"
-    />
+    <div class="pagination-container">
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :page-sizes="[10, 20, 50, 100, 200]"
+        :total="total"
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="loadProducts"
+        @current-change="loadProducts"
+      />
+    </div>
 
     <!-- 新增/编辑对话框 -->
     <el-dialog
@@ -118,6 +146,7 @@
       :title="dialogTitle"
       width="900px"
       destroy-on-close
+      class="product-dialog"
     >
       <el-form :model="form" label-width="100px" :rules="rules" ref="formRef">
         <el-row :gutter="20">
@@ -180,7 +209,7 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <!-- 面料信息 -->
+        
         <el-divider content-position="left">面料信息</el-divider>
         <el-row :gutter="20">
           <el-col :span="12">
@@ -242,6 +271,8 @@
             </el-form-item>
           </el-col>
         </el-row>
+        
+        <el-divider content-position="left">其他信息</el-divider>
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="等级">
@@ -268,6 +299,7 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getProductList, createProduct, updateProduct, deleteProduct as deleteProductApi, exportSelectedProducts } from '@/api/product'
 
+const tableRef = ref(null)
 const products = ref([])
 const loading = ref(false)
 const searchKeyword = ref('')
@@ -362,6 +394,10 @@ const resetSearch = () => {
 
 const handleSelectionChange = (selection) => {
   selectedProducts.value = selection
+}
+
+const handleRowClick = (row) => {
+  tableRef.value.toggleRowSelection(row)
 }
 
 const showAddDialog = () => {
@@ -464,13 +500,125 @@ onMounted(() => {
 <style scoped>
 .product-list {
   padding: 20px;
+  background-color: #f5f7fa;
+  min-height: calc(100vh - 100px);
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(102, 126, 234, 0.3);
+}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
 }
 
 .search-bar {
   display: flex;
   gap: 12px;
   margin-bottom: 20px;
+  padding: 16px;
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   flex-wrap: wrap;
   align-items: center;
+}
+
+.search-input {
+  width: 220px;
+}
+
+.date-picker {
+  width: 260px;
+}
+
+.export-count-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.count-input {
+  width: 110px;
+}
+
+.separator {
+  color: #909399;
+}
+
+.table-container {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.product-table {
+  width: 100%;
+}
+
+.product-table :deep(.el-table__row) {
+  cursor: pointer;
+}
+
+.product-table :deep(.el-table__row:hover) {
+  background-color: #ecf5ff !important;
+}
+
+.price {
+  font-weight: 500;
+  color: #606266;
+}
+
+.price.sale {
+  color: #67c23a;
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+  padding: 16px;
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.product-dialog :deep(.el-dialog__header) {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 16px 20px;
+  margin: 0;
+  border-radius: 8px 8px 0 0;
+}
+
+.product-dialog :deep(.el-dialog__title) {
+  color: #fff;
+  font-weight: 600;
+}
+
+.product-dialog :deep(.el-dialog__headerbtn .el-dialog__close) {
+  color: #fff;
+}
+
+.product-dialog :deep(.el-divider__text) {
+  color: #667eea;
+  font-weight: 500;
 }
 </style>

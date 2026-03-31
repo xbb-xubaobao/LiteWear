@@ -1,32 +1,32 @@
 @echo off
 chcp 65001 >nul
 echo ====================================
-echo æœè£…å…¥åº“é”€å”®ç®¡ç†ç³»ç»Ÿ - åŽç«¯å¯åŠ¨è„šæœ¬
+echo ·þ×°Èë¿âÏúÊÛ¹ÜÀíÏµÍ³ - ºó¶ËÆô¶¯½Å±¾
 echo ====================================
 echo.
 
 cd /d "%~dp0"
 
-echo [1/3] æ£€æŸ¥ Python çŽ¯å¢ƒ...
+echo [1/3] ¼ì²é Python »·¾³...
 python --version
 if %errorlevel% neq 0 (
-    echo é”™è¯¯: æœªæ‰¾åˆ° Pythonï¼Œè¯·ç¡®ä¿å·²å®‰è£… Python 3.9+
+    echo ´íÎó: Î´ÕÒµ½ Python£¬ÇëÈ·±£ÒÑ°²×° Python 3.9+
     pause
     exit /b 1
 )
 
 echo.
-echo [2/3] å®‰è£…ä¾èµ–...
+echo [2/3] °²×°ÒÀÀµ...
 pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 if %errorlevel% neq 0 (
-    echo è­¦å‘Š: ä¾èµ–å®‰è£…å¯èƒ½æœ‰é—®é¢˜ï¼Œè¯·æ£€æŸ¥
+    echo ¾¯¸æ: ÒÀÀµ°²×°¿ÉÄÜÓÐÎÊÌâ£¬Çë¼ì²é
 )
 
 echo.
-echo [3/3] å¯åŠ¨åŽç«¯æœåŠ¡...
+echo [3/3] Æô¶¯ºó¶Ë·þÎñ...
 echo.
-echo æœåŠ¡åœ°å€: http://0.0.0.0:16601
-echo API å‰ç¼€: /api/v1
+echo ·þÎñµØÖ·: http://0.0.0.0:16601
+echo API Ç°×º: /api/v1
 echo.
 python run.py
 
