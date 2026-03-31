@@ -71,7 +71,7 @@ npm run dev
 ```
 
 ### 4. 访问系统
-打开浏览器访问 http://localhost:3000
+打开浏览器访问 http://localhost:16701
 
 ## 功能模块
 

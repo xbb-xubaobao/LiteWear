@@ -14,7 +14,7 @@ app = create_app(os.environ.get('FLASK_ENV', 'development'))
 if __name__ == '__main__':
     # 获取配置
     host = os.environ.get('FLASK_HOST', '0.0.0.0')
-    port = int(os.environ.get('FLASK_PORT', 8080))
+    port = int(os.environ.get('FLASK_PORT', 16601))
 
     print(f"=" * 50)
     print(f"服装入库销售管理系统")
