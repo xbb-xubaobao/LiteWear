@@ -38,6 +38,18 @@ request.interceptors.response.use(
     }
   },
   (error) => {
+    // 优先使用接口返回的 message 字段
+    if (error.response && error.response.data) {
+      const data = error.response.data
+      // 如果是 JSON 格式的错误响应
+      if (data.message) {
+        return Promise.reject(new Error(data.message))
+      }
+      // 如果是 blob 类型但实际是错误响应
+      if (error.response.config && error.response.config.responseType === 'blob') {
+        return Promise.reject(new Error('导出失败，请稍后重试'))
+      }
+    }
     console.error('响应错误:', error)
     return Promise.reject(error)
   }

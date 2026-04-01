@@ -149,39 +149,52 @@
       class="product-dialog"
     >
       <el-form :model="form" label-width="100px" :rules="rules" ref="formRef">
+        <!-- 款号放第一位 -->
         <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="* 款号" prop="style_no">
+              <el-input v-model="form.style_no" placeholder="自动生成，可修改" />
+            </el-form-item>
+          </el-col>
           <el-col :span="12">
             <el-form-item label="商品名称" prop="name">
               <el-input v-model="form.name" placeholder="请输入商品名称" />
             </el-form-item>
           </el-col>
+        </el-row>
+        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="条码">
               <el-input v-model="form.barcode" placeholder="留空自动生成" />
             </el-form-item>
           </el-col>
-        </el-row>
-        <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="款号">
-              <el-input v-model="form.style_no" placeholder="请输入款号" />
+            <el-form-item label="初始库存" v-if="!isEdit">
+              <el-input-number v-model="form.stock_quantity" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>
+        </el-row>
+        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="类别">
               <el-input v-model="form.category" placeholder="请输入类别" />
             </el-form-item>
           </el-col>
-        </el-row>
-        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="颜色">
               <el-input v-model="form.color" placeholder="请输入颜色" />
             </el-form-item>
           </el-col>
+        </el-row>
+        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="尺码">
               <el-input v-model="form.size" placeholder="请输入尺码" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="供应商">
+              <el-input v-model="form.supplier" placeholder="请输入供应商" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -194,18 +207,6 @@
           <el-col :span="12">
             <el-form-item label="销售价">
               <el-input-number v-model="form.sale_price" :min="0" :precision="2" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="供应商">
-              <el-input v-model="form.supplier" placeholder="请输入供应商" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="初始库存" v-if="!isEdit">
-              <el-input-number v-model="form.stock_quantity" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -297,7 +298,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getProductList, createProduct, updateProduct, deleteProduct as deleteProductApi, exportSelectedProducts } from '@/api/product'
+import { getProductList, createProduct, updateProduct, deleteProduct as deleteProductApi, exportSelectedProducts, generateStyleNo } from '@/api/product'
 
 const tableRef = ref(null)
 const products = ref([])
@@ -334,7 +335,7 @@ const defaultForm = {
   purchase_price: 0,
   sale_price: 0,
   supplier: '',
-  stock_quantity: 0,
+  stock_quantity: 1, // 初始库存默认1
   fabric1: '',
   fabric1_ratio: '',
   fabric2: '',
@@ -401,11 +402,20 @@ const handleRowClick = (row) => {
   tableRef.value.toggleRowSelection(row)
 }
 
-const showAddDialog = () => {
+const showAddDialog = async () => {
   isEdit.value = false
   isCopy.value = false
   editId.value = null
   form.value = { ...defaultForm }
+  
+  // 自动生成款号
+  try {
+    const res = await generateStyleNo()
+    form.value.style_no = res.data.style_no
+  } catch (error) {
+    console.error('生成款号失败:', error)
+  }
+  
   dialogVisible.value = true
 }
 
@@ -417,7 +427,7 @@ const editProduct = (row) => {
   dialogVisible.value = true
 }
 
-const handleCopy = () => {
+const handleCopy = async () => {
   if (selectedProducts.value.length !== 1) return
   const source = selectedProducts.value[0]
   isEdit.value = false
@@ -427,7 +437,17 @@ const handleCopy = () => {
     ...source,
     barcode: '', // 条码留空，自动生成
     name: source.name + ' (副本)',
+    stock_quantity: 1, // 初始库存默认1
   }
+  
+  // 自动生成新款号
+  try {
+    const res = await generateStyleNo()
+    form.value.style_no = res.data.style_no
+  } catch (error) {
+    console.error('生成款号失败:', error)
+  }
+  
   dialogVisible.value = true
 }
 

@@ -97,3 +97,51 @@ class BarcodeService:
             order_no = f"{prefix}{today}{sequence:03d}"
 
         return order_no
+
+    @staticmethod
+    def generate_style_no():
+        """
+        生成唯一款号
+        格式: HH604001
+        - 前缀：配置项 style_no_prefix，默认 HH
+        - 第1位：当前年份最后一位（2026年→6）
+        - 第2-3位：当前月份（4月→04）
+        - 第4-6位：流水号（当年当月累加）
+        """
+        # 获取款号前缀
+        prefix = SystemConfig.get_config('style_no_prefix', 'HH')
+
+        # 获取当前年月
+        now = datetime.now()
+        year_digit = str(now.year)[-1]  # 年份最后一位
+        month_digit = f"{now.month:02d}"  # 月份两位
+
+        # 生成匹配模式：前缀 + 年份位 + 月份位 + %
+        pattern = f"{prefix}{year_digit}{month_digit}%"
+
+        # 查找当前年月已有的最大款号
+        latest_product = Product.query.filter(
+            Product.style_no.like(pattern),
+            Product.is_active == 1
+        ).order_by(Product.style_no.desc()).first()
+
+        if latest_product:
+            # 提取流水号并加1
+            latest_style_no = latest_product.style_no
+            try:
+                # 流水号是最后3位
+                sequence = int(latest_style_no[-3:]) + 1
+            except ValueError:
+                sequence = 1
+        else:
+            sequence = 1
+
+        # 生成款号：前缀 + 年份位 + 月份位 + 3位流水号
+        style_no = f"{prefix}{year_digit}{month_digit}{sequence:03d}"
+
+        # 确保款号唯一
+        while Product.query.filter_by(style_no=style_no, is_active=1).first():
+            sequence += 1
+            style_no = f"{prefix}{year_digit}{month_digit}{sequence:03d}"
+
+        return style_no

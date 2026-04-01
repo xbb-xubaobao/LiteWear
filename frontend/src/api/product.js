@@ -1,5 +1,13 @@
 import request from './request'
 
+// 生成款号
+export function generateStyleNo() {
+  return request({
+    url: '/products/generate-style-no',
+    method: 'get',
+  })
+}
+
 // 获取商品列表
 export function getProductList(params) {
   return request({

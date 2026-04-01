@@ -4,9 +4,23 @@
 from flask import Blueprint, request, jsonify
 from app.services.product_service import ProductService
 from app.services.excel_service import ExcelService
+from app.services.barcode_service import BarcodeService
 from app.utils.response import success_response, error_response
 
 products_bp = Blueprint('products', __name__)
+
+
+@products_bp.route('/generate-style-no', methods=['GET'])
+def generate_style_no():
+    """
+    生成款号
+    GET /api/v1/products/generate-style-no
+    """
+    try:
+        style_no = BarcodeService.generate_style_no()
+        return success_response({'style_no': style_no})
+    except Exception as e:
+        return error_response(f'生成款号失败: {str(e)}')
 
 
 @products_bp.route('', methods=['POST'])
