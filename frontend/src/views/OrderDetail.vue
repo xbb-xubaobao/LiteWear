@@ -1,84 +1,78 @@
 <template>
   <div class="order-detail">
     <div class="page-header">
-      <h2 class="page-title">订单详情</h2>
+      <h1 class="page-title">
+        <span class="page-title-icon">▤</span>
+        订单详情
+      </h1>
       <el-button @click="$router.push('/orders')">
-        <el-icon><ArrowLeft /></el-icon>返回订单列表
+        ← 返回订单列表
       </el-button>
     </div>
 
-    <el-loading v-loading="loading">
-      <el-card shadow="never" v-if="order">
-        <template #header>
-          <span>订单信息</span>
-        </template>
+    <div class="content-card" v-if="order">
+      <div class="section-title">订单信息</div>
+      <el-descriptions :column="3" border>
+        <el-descriptions-item label="订单号">{{ order.order_no }}</el-descriptions-item>
+        <el-descriptions-item label="下单时间">{{ order.created_at }}</el-descriptions-item>
+        <el-descriptions-item label="操作员">{{ order.created_by }}</el-descriptions-item>
+        <el-descriptions-item label="订单金额">
+          <span class="price">¥{{ order.total_amount?.toFixed(2) }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="优惠金额">¥{{ order.discount_amount?.toFixed(2) }}</el-descriptions-item>
+        <el-descriptions-item label="实收金额">
+          <el-tag type="success">¥{{ order.final_amount?.toFixed(2) }}</el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="状态">
+          <el-tag :type="order.payment_status === '已确认' ? 'success' : 'info'">
+            {{ order.payment_status }}
+          </el-tag>
+        </el-descriptions-item>
+      </el-descriptions>
+    </div>
 
-        <el-descriptions :column="3" border>
-          <el-descriptions-item label="订单号">{{ order.order_no }}</el-descriptions-item>
-          <el-descriptions-item label="下单时间">{{ order.created_at }}</el-descriptions-item>
-          <el-descriptions-item label="操作员">{{ order.created_by }}</el-descriptions-item>
-          <el-descriptions-item label="订单金额">¥{{ order.total_amount?.toFixed(2) }}</el-descriptions-item>
-          <el-descriptions-item label="优惠金额">¥{{ order.discount_amount?.toFixed(2) }}</el-descriptions-item>
-          <el-descriptions-item label="实收金额">
-            <el-tag type="success">¥{{ order.final_amount?.toFixed(2) }}</el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item label="状态">
-            <el-tag :type="order.payment_status === '已确认' ? 'success' : 'info'">
-              {{ order.payment_status }}
-            </el-tag>
-          </el-descriptions-item>
-        </el-descriptions>
-      </el-card>
+    <div class="content-card" style="margin-top: 20px;" v-if="order?.details?.length">
+      <div class="section-header">
+        <div class="section-title">订单明细</div>
+        <el-button size="small" type="primary" @click="showAdjustDialog('order')">整单折扣</el-button>
+      </div>
 
-      <el-card shadow="never" style="margin-top: 20px;" v-if="order?.details?.length">
-        <template #header>
-          <div class="card-header">
-            <span>订单明细</span>
-            <el-button size="small" type="primary" @click="showAdjustDialog('order')">整单折扣</el-button>
-          </div>
-        </template>
+      <el-table :data="order.details" stripe border>
+        <el-table-column prop="barcode" label="条码" width="140" />
+        <el-table-column prop="product_name" label="商品名称" min-width="150" />
+        <el-table-column prop="product_style_no" label="款号" width="120" />
+        <el-table-column prop="product_color" label="颜色" width="80" />
+        <el-table-column prop="product_size" label="尺码" width="80" />
+        <el-table-column prop="quantity" label="数量" width="80" />
+        <el-table-column prop="unit_price" label="单价" width="100">
+          <template #default="{ row }">¥{{ row.unit_price?.toFixed(2) }}</template>
+        </el-table-column>
+        <el-table-column prop="subtotal" label="小计" width="100">
+          <template #default="{ row }">¥{{ row.subtotal?.toFixed(2) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="100" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" type="primary" link @click="showAdjustDialog('item', row)">改价</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
-        <el-table :data="order.details" stripe border>
-          <el-table-column prop="barcode" label="条码" width="140" />
-          <el-table-column prop="product_name" label="商品名称" min-width="150" />
-          <el-table-column prop="product_style_no" label="款号" width="120" />
-          <el-table-column prop="product_color" label="颜色" width="80" />
-          <el-table-column prop="product_size" label="尺码" width="80" />
-          <el-table-column prop="quantity" label="数量" width="80" />
-          <el-table-column prop="unit_price" label="单价" width="100">
-            <template #default="{ row }">¥{{ row.unit_price?.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column prop="subtotal" label="小计" width="100">
-            <template #default="{ row }">¥{{ row.subtotal?.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column label="操作" width="120" fixed="right">
-            <template #default="{ row }">
-              <el-button size="small" @click="showAdjustDialog('item', row)">改价</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-      </el-card>
+    <div class="content-card" style="margin-top: 20px;" v-if="order?.price_adjustments?.length">
+      <div class="section-title">价格调整记录</div>
+      <el-table :data="order.price_adjustments" stripe border>
+        <el-table-column prop="created_at" label="调整时间" width="180" />
+        <el-table-column prop="adjustment_type" label="调整类型" width="120" />
+        <el-table-column prop="original_price" label="原价" width="100">
+          <template #default="{ row }">¥{{ row.original_price?.toFixed(2) }}</template>
+        </el-table-column>
+        <el-table-column prop="adjusted_price" label="调整后" width="100">
+          <template #default="{ row }">¥{{ row.adjusted_price?.toFixed(2) }}</template>
+        </el-table-column>
+        <el-table-column prop="reason" label="原因" min-width="150" />
+      </el-table>
+    </div>
 
-      <el-card shadow="never" style="margin-top: 20px;" v-if="order?.price_adjustments?.length">
-        <template #header>
-          <span>价格调整记录</span>
-        </template>
-
-        <el-table :data="order.price_adjustments" stripe border>
-          <el-table-column prop="created_at" label="调整时间" width="180" />
-          <el-table-column prop="adjustment_type" label="调整类型" width="120" />
-          <el-table-column prop="original_price" label="原价" width="100">
-            <template #default="{ row }">¥{{ row.original_price?.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column prop="adjusted_price" label="调整后" width="100">
-            <template #default="{ row }">¥{{ row.adjusted_price?.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column prop="reason" label="原因" min-width="150" />
-        </el-table>
-      </el-card>
-    </el-loading>
-
-    <!-- 价格调整对话框 -->
     <el-dialog v-model="adjustDialogVisible" title="价格调整" width="500px" destroy-on-close>
       <el-form :model="adjustForm" label-width="100px">
         <el-form-item label="调整类型">
@@ -168,7 +162,7 @@ const submitAdjust = async () => {
     adjustDialogVisible.value = false
     loadOrder()
   } catch (error) {
-    ElMessage.error('价格调整失败: ' + (error.message || '未知错误'))
+    ElMessage.error('价格调整失败')
   } finally {
     adjusting.value = false
   }
@@ -181,12 +175,69 @@ onMounted(() => {
 
 <style scoped>
 .order-detail {
-  padding: 20px;
+  animation: fadeIn 0.4s ease-out;
 }
 
-.card-header {
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: var(--space-xl);
+  padding-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.page-title-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  border-radius: var(--radius-md);
+  color: var(--color-accent);
+  font-size: 20px;
+}
+
+.content-card {
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  padding: var(--space-xl);
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-lg);
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-lg);
+}
+
+.price {
+  font-weight: 500;
+  color: var(--color-success);
 }
 </style>

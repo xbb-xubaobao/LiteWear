@@ -1,57 +1,58 @@
 <template>
-  <div class="inventory-check">
+  <div class="inventory-page">
     <div class="page-header">
-      <h2 class="page-title">库存管理</h2>
-      <el-button type="primary" @click="handleExport">
-        <el-icon><Download /></el-icon>导出盘点表
-      </el-button>
+      <h1 class="page-title">
+        <span class="page-title-icon">▣</span>
+        库存管理
+      </h1>
+      <div class="page-actions">
+        <el-button type="primary" @click="handleExport">
+          ↓ 导出盘点表
+        </el-button>
+      </div>
     </div>
 
-    <!-- 搜索栏 -->
     <div class="search-bar">
       <el-input
         v-model="searchKeyword"
         placeholder="搜索商品名称/款号/条码"
         clearable
+        class="search-input"
         @keyup.enter="loadInventory"
-      >
-        <template #prefix>
-          <el-icon><Search /></el-icon>
-        </template>
-      </el-input>
+      />
       <el-button type="primary" @click="loadInventory">搜索</el-button>
       <el-button @click="resetSearch">重置</el-button>
     </div>
 
-    <!-- 库存表格 -->
-    <el-table :data="inventoryList" v-loading="loading" stripe border>
-      <el-table-column prop="product_barcode" label="条码" width="140" />
-      <el-table-column prop="product_name" label="商品名称" min-width="150" show-overflow-tooltip />
-      <el-table-column prop="product_style_no" label="款号" width="120" />
-      <el-table-column prop="product_color" label="颜色" width="80" />
-      <el-table-column prop="product_size" label="尺码" width="80" />
-      <el-table-column prop="stock_quantity" label="在库数量" width="100">
-        <template #default="{ row }">
-          <el-tag :type="row.stock_quantity > 0 ? 'success' : 'danger'">
-            {{ row.stock_quantity }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="sold_quantity" label="已售数量" width="100" />
-      <el-table-column label="总数量" width="100">
-        <template #default="{ row }">
-          {{ row.stock_quantity + row.sold_quantity }}
-        </template>
-      </el-table-column>
-      <el-table-column prop="last_updated" label="最后更新" width="160" />
-      <el-table-column label="操作" width="180" fixed="right">
-        <template #default="{ row }">
-          <el-button size="small" @click="showAdjustDialog(row)">调整库存</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-wrapper">
+      <el-table :data="inventoryList" v-loading="loading" stripe border>
+        <el-table-column prop="product_barcode" label="条码" width="140" />
+        <el-table-column prop="product_name" label="商品名称" min-width="150" show-overflow-tooltip />
+        <el-table-column prop="product_style_no" label="款号" width="120" />
+        <el-table-column prop="product_color" label="颜色" width="80" />
+        <el-table-column prop="product_size" label="尺码" width="80" />
+        <el-table-column prop="stock_quantity" label="在库数量" width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.stock_quantity > 0 ? 'success' : 'danger'">
+              {{ row.stock_quantity }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="sold_quantity" label="已售数量" width="100" />
+        <el-table-column label="总数量" width="100">
+          <template #default="{ row }">
+            {{ row.stock_quantity + row.sold_quantity }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="last_updated" label="最后更新" width="160" />
+        <el-table-column label="操作" width="120" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" type="primary" link @click="showAdjustDialog(row)">调整库存</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
-    <!-- 调整库存对话框 -->
     <el-dialog v-model="adjustDialogVisible" title="调整库存" width="500px" destroy-on-close>
       <el-form :model="adjustForm" label-width="100px">
         <el-form-item label="商品">
@@ -147,7 +148,7 @@ const submitAdjust = async () => {
     adjustDialogVisible.value = false
     loadInventory()
   } catch (error) {
-    ElMessage.error('库存调整失败: ' + (error.message || '未知错误'))
+    ElMessage.error('库存调整失败')
   } finally {
     adjusting.value = false
   }
@@ -175,7 +176,64 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.inventory-check {
-  padding: 20px;
+.inventory-page {
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-xl);
+  padding-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.page-title-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  border-radius: var(--radius-md);
+  color: var(--color-accent);
+  font-size: 20px;
+}
+
+.search-bar {
+  display: flex;
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
+  padding: var(--space-lg);
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+}
+
+.search-input {
+  width: 240px;
+}
+
+.table-wrapper {
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
 }
 </style>

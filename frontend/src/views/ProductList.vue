@@ -1,24 +1,26 @@
 <template>
-  <div class="product-list">
+  <div class="products-page">
     <!-- 页面头部 -->
     <div class="page-header">
-      <div class="page-title">
-        <el-icon><Goods /></el-icon>
-        <span>商品管理</span>
-      </div>
-      <div class="header-actions">
-        <el-button type="success" @click="$router.push('/products/import')">
-          <el-icon><Upload /></el-icon>导入商品
-        </el-button>
-        <el-button type="primary" @click="handleExportSelected" :disabled="selectedProducts.length === 0">
-          <el-icon><Download /></el-icon>导出Excel ({{ selectedProducts.length }})
-        </el-button>
-        <el-button @click="handleCopy" :disabled="selectedProducts.length !== 1">
-          <el-icon><CopyDocument /></el-icon>复制
-        </el-button>
-        <el-button type="primary" @click="showAddDialog">
-          <el-icon><Plus /></el-icon>新增商品
-        </el-button>
+      <div class="page-header-content">
+        <h1 class="page-title">
+          <span class="page-title-icon">◇</span>
+          商品管理
+        </h1>
+        <div class="page-actions">
+          <el-button type="success" @click="$router.push('/products/import')">
+            ↑ 导入商品
+          </el-button>
+          <el-button type="primary" @click="handleExportSelected" :disabled="selectedProducts.length === 0">
+            ↓ 导出Excel ({{ selectedProducts.length }})
+          </el-button>
+          <el-button @click="handleCopy" :disabled="selectedProducts.length !== 1">
+            ⧉ 复制
+          </el-button>
+          <el-button type="primary" @click="showAddDialog">
+            + 新增商品
+          </el-button>
+        </div>
       </div>
     </div>
 
@@ -30,11 +32,7 @@
         clearable
         class="search-input"
         @keyup.enter="loadProducts"
-      >
-        <template #prefix>
-          <el-icon><Search /></el-icon>
-        </template>
-      </el-input>
+      />
       <el-date-picker
         v-model="dateRange"
         type="daterange"
@@ -52,7 +50,7 @@
           controls-position="right"
           class="count-input"
         />
-        <span class="separator">-</span>
+        <span class="separator">—</span>
         <el-input-number
           v-model="exportCountMax"
           :min="0"
@@ -61,16 +59,12 @@
           class="count-input"
         />
       </div>
-      <el-button type="primary" @click="loadProducts">
-        <el-icon><Search /></el-icon>搜索
-      </el-button>
-      <el-button @click="resetSearch">
-        <el-icon><Refresh /></el-icon>重置
-      </el-button>
+      <el-button type="primary" @click="loadProducts">搜索</el-button>
+      <el-button @click="resetSearch">重置</el-button>
     </div>
 
     <!-- 商品表格 -->
-    <div class="table-container">
+    <div class="table-wrapper">
       <el-table
         ref="tableRef"
         :data="products"
@@ -80,7 +74,6 @@
         highlight-current-row
         @selection-change="handleSelectionChange"
         @row-click="handleRowClick"
-        class="product-table"
       >
         <el-table-column type="selection" width="50" fixed />
         <el-table-column prop="style_no" label="款号" width="100" fixed show-overflow-tooltip />
@@ -128,7 +121,7 @@
     </div>
 
     <!-- 分页 -->
-    <div class="pagination-container">
+    <div class="pagination-wrapper">
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
@@ -146,7 +139,6 @@
       :title="dialogTitle"
       width="900px"
       destroy-on-close
-      class="product-dialog"
     >
       <el-form :model="form" label-width="100px" :rules="rules" ref="formRef">
         <!-- 款号放第一位 -->
@@ -335,7 +327,7 @@ const defaultForm = {
   purchase_price: 0,
   sale_price: 0,
   supplier: '',
-  stock_quantity: 1, // 初始库存默认1
+  stock_quantity: 1,
   fabric1: '',
   fabric1_ratio: '',
   fabric2: '',
@@ -435,9 +427,9 @@ const handleCopy = async () => {
   editId.value = null
   form.value = {
     ...source,
-    barcode: '', // 条码留空，自动生成
+    barcode: '',
     name: source.name + ' (副本)',
-    stock_quantity: 1, // 初始库存默认1
+    stock_quantity: 1,
   }
   
   // 自动生成新款号
@@ -506,7 +498,6 @@ const handleExportSelected = async () => {
     link.click()
     window.URL.revokeObjectURL(url)
     ElMessage.success('导出成功')
-    // 刷新列表，更新导出次数
     loadProducts()
   } catch (error) {
     ElMessage.error('导出失败')
@@ -519,47 +510,64 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.product-list {
-  padding: 20px;
-  background-color: #f5f7fa;
-  min-height: calc(100vh - 100px);
+.products-page {
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .page-header {
+  margin-bottom: var(--space-xl);
+  padding-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-header-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  padding: 16px 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(102, 126, 234, 0.3);
 }
 
 .page-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--color-text-primary);
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 20px;
-  font-weight: 600;
-  color: #fff;
+  gap: var(--space-md);
 }
 
-.header-actions {
+.page-title-icon {
+  width: 40px;
+  height: 40px;
   display: flex;
-  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  border-radius: var(--radius-md);
+  color: var(--color-accent);
+  font-size: 20px;
+}
+
+.page-actions {
+  display: flex;
+  gap: var(--space-sm);
 }
 
 .search-bar {
   display: flex;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 16px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
   flex-wrap: wrap;
   align-items: center;
+  padding: var(--space-lg);
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
 }
 
 .search-input {
@@ -573,7 +581,7 @@ onMounted(() => {
 .export-count-filter {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 
 .count-input {
@@ -581,65 +589,64 @@ onMounted(() => {
 }
 
 .separator {
-  color: #909399;
+  color: var(--color-text-muted);
 }
 
-.table-container {
-  background-color: #fff;
-  border-radius: 8px;
-  padding: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+.table-wrapper {
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
 }
 
-.product-table {
-  width: 100%;
-}
-
-.product-table :deep(.el-table__row) {
+.table-wrapper :deep(.el-table__row) {
   cursor: pointer;
 }
 
-.product-table :deep(.el-table__row:hover) {
-  background-color: #ecf5ff !important;
+.table-wrapper :deep(.el-table__row:hover) {
+  background-color: var(--color-bg-hover) !important;
 }
 
 .price {
   font-weight: 500;
-  color: #606266;
+  color: var(--color-text-secondary);
 }
 
 .price.sale {
-  color: #67c23a;
+  color: var(--color-success);
 }
 
-.pagination-container {
+.pagination-wrapper {
   display: flex;
   justify-content: center;
-  margin-top: 20px;
-  padding: 16px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  padding: var(--space-xl);
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  margin-top: var(--space-lg);
 }
 
-.product-dialog :deep(.el-dialog__header) {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 16px 20px;
+/* 对话框样式 */
+:deep(.el-dialog) {
+  border-radius: var(--radius-xl);
+}
+
+:deep(.el-dialog__header) {
+  background: linear-gradient(135deg, var(--color-bg-warm), var(--color-bg-card));
+  padding: var(--space-xl);
   margin: 0;
-  border-radius: 8px 8px 0 0;
+  border-bottom: 1px solid var(--color-border);
 }
 
-.product-dialog :deep(.el-dialog__title) {
-  color: #fff;
+:deep(.el-dialog__title) {
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 600;
+  color: var(--color-text-primary);
 }
 
-.product-dialog :deep(.el-dialog__headerbtn .el-dialog__close) {
-  color: #fff;
-}
-
-.product-dialog :deep(.el-divider__text) {
-  color: #667eea;
+:deep(.el-divider__text) {
+  color: var(--color-accent);
   font-weight: 500;
 }
 </style>

@@ -1,19 +1,20 @@
 <template>
-  <div class="product-import">
+  <div class="import-page">
     <div class="page-header">
-      <h2 class="page-title">商品导入</h2>
+      <h1 class="page-title">
+        <span class="page-title-icon">↑</span>
+        商品导入
+      </h1>
       <el-button @click="$router.push('/products')">
-        <el-icon><ArrowLeft /></el-icon>返回商品列表
+        ← 返回商品列表
       </el-button>
     </div>
 
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <span>上传 Excel 文件</span>
-          <el-button type="primary" link @click="downloadTemplate">下载模板</el-button>
-        </div>
-      </template>
+    <div class="content-card">
+      <div class="card-header">
+        <span class="card-title">上传 Excel 文件</span>
+        <el-button type="primary" link @click="downloadTemplate">下载模板</el-button>
+      </div>
 
       <el-upload
         ref="uploadRef"
@@ -23,16 +24,17 @@
         accept=".xlsx,.xls"
         :on-change="handleFileChange"
         :on-exceed="handleExceed"
+        class="upload-area"
       >
-        <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
-        <div class="el-upload__text">
-          将 Excel 文件拖到此处，或<em>点击上传</em>
-        </div>
-        <template #tip>
-          <div class="el-upload__tip">
+        <div class="upload-content">
+          <div class="upload-icon">↑</div>
+          <div class="upload-text">
+            将 Excel 文件拖到此处，或<em>点击上传</em>
+          </div>
+          <div class="upload-tip">
             只能上传 .xlsx/.xls 文件，且文件大小不超过 10MB
           </div>
-        </template>
+        </div>
       </el-upload>
 
       <div class="import-actions">
@@ -41,13 +43,10 @@
         </el-button>
         <el-button @click="resetUpload">重置</el-button>
       </div>
-    </el-card>
+    </div>
 
-    <!-- 导入结果 -->
-    <el-card v-if="importResult" shadow="never" style="margin-top: 20px;">
-      <template #header>
-        <span>导入结果</span>
-      </template>
+    <div class="content-card result-card" v-if="importResult">
+      <div class="card-title">导入结果</div>
 
       <el-result
         :icon="importResult.failed_count === 0 ? 'success' : 'warning'"
@@ -73,7 +72,7 @@
           </el-table>
         </el-collapse-item>
       </el-collapse>
-    </el-card>
+    </div>
   </div>
 </template>
 
@@ -120,7 +119,6 @@ const handleImport = async () => {
 }
 
 const downloadTemplate = () => {
-  // 创建模板 Excel - 包含面料信息和初始库存
   const headers = [
     '商品名称', '款号', '类别', '尺码', '颜色', '进货价', '销售价', '供应商',
     '面料1', '面料1比例', '面料2', '面料2比例', '面料3', '面料3比例',
@@ -140,23 +138,129 @@ const downloadTemplate = () => {
 </script>
 
 <style scoped>
-.product-import {
-  padding: 20px;
+.import-page {
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-xl);
+  padding-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.page-title-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  border-radius: var(--radius-md);
+  color: var(--color-accent);
+  font-size: 20px;
+}
+
+.content-card {
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  padding: var(--space-xl);
+  margin-bottom: var(--space-xl);
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: var(--space-lg);
+}
+
+.card-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.upload-area {
+  width: 100%;
+}
+
+.upload-area :deep(.el-upload-dragger) {
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2xl);
+  transition: all var(--transition-base);
+}
+
+.upload-area :deep(.el-upload-dragger:hover) {
+  border-color: var(--color-accent);
+  background-color: var(--color-bg-hover);
+}
+
+.upload-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.upload-icon {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  border-radius: var(--radius-lg);
+  color: var(--color-accent);
+  font-size: 24px;
+}
+
+.upload-text {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.upload-text em {
+  color: var(--color-accent);
+  font-style: normal;
+}
+
+.upload-tip {
+  font-size: 12px;
+  color: var(--color-text-muted);
 }
 
 .import-actions {
-  margin-top: 20px;
+  margin-top: var(--space-xl);
   text-align: center;
 }
 
-.el-upload__tip {
-  color: #909399;
-  font-size: 12px;
+.result-card {
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 </style>

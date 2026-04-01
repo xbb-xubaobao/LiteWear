@@ -1,16 +1,23 @@
 <template>
-  <div class="system-config">
+  <div class="settings-page">
     <div class="page-header">
-      <h2 class="page-title">系统设置</h2>
+      <h1 class="page-title">
+        <span class="page-title-icon">⚙</span>
+        系统设置
+      </h1>
     </div>
 
-    <el-card shadow="never" v-loading="loading">
+    <div class="content-card">
+      <div class="section-title">基本配置</div>
       <el-form :model="configs" label-width="150px">
         <el-form-item label="系统名称">
           <el-input v-model="configs.system_name" placeholder="请输入系统名称" />
         </el-form-item>
         <el-form-item label="条码前缀">
           <el-input v-model="configs.barcode_prefix" placeholder="如: SP" />
+        </el-form-item>
+        <el-form-item label="款号前缀">
+          <el-input v-model="configs.style_no_prefix" placeholder="如: HH" />
         </el-form-item>
         <el-form-item label="订单号前缀">
           <el-input v-model="configs.order_prefix" placeholder="如: XS" />
@@ -23,19 +30,17 @@
           <el-button @click="loadConfig">重置</el-button>
         </el-form-item>
       </el-form>
-    </el-card>
+    </div>
 
-    <el-card shadow="never" style="margin-top: 20px;">
-      <template #header>
-        <span>系统信息</span>
-      </template>
+    <div class="content-card">
+      <div class="section-title">系统信息</div>
       <el-descriptions :column="2" border>
         <el-descriptions-item label="系统版本">1.0.0</el-descriptions-item>
         <el-descriptions-item label="数据库">SQL Server 2019</el-descriptions-item>
         <el-descriptions-item label="后端框架">Flask (Python)</el-descriptions-item>
         <el-descriptions-item label="前端框架">Vue 3 + Element Plus</el-descriptions-item>
       </el-descriptions>
-    </el-card>
+    </div>
   </div>
 </template>
 
@@ -47,6 +52,7 @@ import { getConfig, batchUpdateConfig } from '@/api/config'
 const configs = ref({
   system_name: '',
   barcode_prefix: '',
+  style_no_prefix: '',
   order_prefix: '',
   currency: '',
 })
@@ -93,7 +99,58 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.system-config {
-  padding: 20px;
+.settings-page {
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-header {
+  margin-bottom: var(--space-xl);
+  padding-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.page-title-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  border-radius: var(--radius-md);
+  color: var(--color-accent);
+  font-size: 20px;
+}
+
+.content-card {
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  padding: var(--space-xl);
+  margin-bottom: var(--space-xl);
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-xl);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--color-border);
 }
 </style>
