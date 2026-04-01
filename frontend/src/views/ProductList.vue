@@ -353,6 +353,7 @@ const form = ref({ ...defaultForm })
 
 const rules = {
   name: [{ required: true, message: '请输入商品名称', trigger: 'blur' }],
+  style_no: [{ required: true, message: '请输入款号', trigger: 'blur' }],
 }
 
 const loadProducts = async () => {

@@ -26,6 +26,16 @@ class ProductService:
             # 验证必填字段
             if not data.get('name'):
                 return False, '商品名称不能为空'
+            
+            # 验证款号必填且唯一
+            style_no = data.get('style_no', '').strip()
+            if not style_no:
+                return False, '款号不能为空'
+            
+            # 检查款号是否已存在
+            existing_style = Product.query.filter_by(style_no=style_no, is_active=1).first()
+            if existing_style:
+                return False, f'款号 {style_no} 已存在'
 
             # 生成条码
             barcode = data.get('barcode')
@@ -41,7 +51,7 @@ class ProductService:
             product = Product(
                 barcode=barcode,
                 name=data['name'],
-                style_no=data.get('style_no'),
+                style_no=style_no,
                 category=data.get('category'),
                 size=data.get('size'),
                 color=data.get('color'),
@@ -207,6 +217,21 @@ class ProductService:
             product = Product.query.filter_by(id=product_id, is_active=1).first()
             if not product:
                 return False, f'商品ID {product_id} 不存在'
+
+            # 验证款号必填且唯一（如果款号有变化）
+            style_no = data.get('style_no', '').strip()
+            if not style_no:
+                return False, '款号不能为空'
+            
+            if style_no != product.style_no:
+                # 款号有变化，检查是否已存在
+                existing_style = Product.query.filter(
+                    Product.style_no == style_no,
+                    Product.is_active == 1,
+                    Product.id != product_id
+                ).first()
+                if existing_style:
+                    return False, f'款号 {style_no} 已存在'
 
             # 更新字段
             updatable_fields = [
