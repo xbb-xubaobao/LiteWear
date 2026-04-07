@@ -59,13 +59,15 @@ def get_order_list():
     page = request.args.get('page', 1, type=int)
     size = request.args.get('size', 20, type=int)
     date = request.args.get('date', '')
+    start_date = request.args.get('start_date', '')
+    end_date = request.args.get('end_date', '')
     order_no = request.args.get('order_no', '')
 
     # 限制每页数量
     if size > 100:
         size = 100
 
-    success, result = OrderService.get_order_list(page, size, date, order_no)
+    success, result = OrderService.get_order_list(page, size, date, start_date, end_date, order_no)
     if success:
         return success_response(result)
     else:

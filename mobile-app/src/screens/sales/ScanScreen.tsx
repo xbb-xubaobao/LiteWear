@@ -31,6 +31,7 @@ export default function ScanScreen() {
   const navigation = useNavigation<SalesScanNavigationProp>();
   const [permission, requestPermission] = useCameraPermissions();
   const addItem = useCartStore((state) => state.addItem);
+  const cartItems = useCartStore((state) => state.items);
 
   const [scannedProduct, setScannedProduct] = useState<ProductType | null>(null);
   const [isScanning, setIsScanning] = useState(true);
@@ -65,6 +66,24 @@ export default function ScanScreen() {
 
       try {
         const product = await scanProduct(barcode);
+
+        // Check stock
+        if (product.stock_quantity <= 0) {
+          setSnackbarMessage(`库存不足: ${product.name}`);
+          setSnackbarVisible(true);
+          setTimeout(() => { setIsScanning(true); }, 1500);
+          return;
+        }
+
+        // Check duplicate in cart
+        const exists = cartItems.some(item => item.barcode === barcode);
+        if (exists) {
+          setSnackbarMessage(`商品已存在: ${product.name}`);
+          setSnackbarVisible(true);
+          setTimeout(() => { setIsScanning(true); }, 1500);
+          return;
+        }
+
         setScannedProduct(product);
       } catch (error: any) {
         const message =
@@ -79,7 +98,7 @@ export default function ScanScreen() {
         setIsLoading(false);
       }
     },
-    [lastScannedBarcode]
+    [lastScannedBarcode, cartItems]
   );
 
   const handleAddToCart = useCallback(() => {
@@ -94,6 +113,13 @@ export default function ScanScreen() {
       }, 500);
     }
   }, [scannedProduct, addItem]);
+
+  const handleAddToCartAndGoBack = useCallback(() => {
+    if (scannedProduct) {
+      addItem(scannedProduct);
+      navigation.goBack();
+    }
+  }, [scannedProduct, addItem, navigation]);
 
   const handleManualSubmit = useCallback(
     async (barcode: string) => {
@@ -250,14 +276,24 @@ export default function ScanScreen() {
                     : '无库存'}
                 </Text>
               </View>
-              <Button
-                mode="contained"
-                onPress={handleAddToCart}
-                style={styles.addToCartButton}
-                icon="cart-plus"
-              >
-                加入购物车
-              </Button>
+              <View style={styles.addToCartButtons}>
+                <Button
+                  mode="outlined"
+                  onPress={handleAddToCart}
+                  style={styles.addToCartButton}
+                  icon="cart-plus"
+                >
+                  加入购物车
+                </Button>
+                <Button
+                  mode="contained"
+                  onPress={handleAddToCartAndGoBack}
+                  style={styles.addToCartAndGoButton}
+                  icon="cart-check"
+                >
+                  加入并返回
+                </Button>
+              </View>
             </Card.Content>
           </Card>
         </View>
@@ -391,7 +427,17 @@ const styles = StyleSheet.create({
   stockOut: {
     color: '#ef4444',
   },
+  addToCartButtons: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
+  },
   addToCartButton: {
+    flex: 1,
+    borderRadius: 8,
+  },
+  addToCartAndGoButton: {
+    flex: 1,
     borderRadius: 8,
   },
   manualModal: {

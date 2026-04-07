@@ -10,8 +10,7 @@ export type MainTabParamList = {
 // Sales Stack
 export type SalesStackParamList = {
   SalesHome: undefined;
-  Scan: { barcode?: string } | undefined;
-  Checkout: undefined;
+  SalesScan: { barcode?: string } | undefined;
 };
 
 // Orders Stack

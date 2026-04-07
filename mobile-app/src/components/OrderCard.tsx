@@ -12,7 +12,10 @@ interface OrderCardProps {
 export default function OrderCard({ order, onPress }: OrderCardProps) {
   const isOffline = !!order.local_id && !order.id;
   const displayOrderNo = order.order_no || order.local_id || '-';
-  const itemCount = order.items?.length || 0;
+  // For online orders: use item_count from API; for offline: calculate from items
+  const distinctItems = order.item_count || order.items?.length || 0;
+  // totalQuantity: if items available, sum quantities; otherwise show item_count as fallback
+  const totalQuantity = order.items?.reduce((sum, item) => sum + (item.quantity || 0), 0) || distinctItems;
 
   const dateDisplay = order.created_at
     ? formatDateTime(order.created_at)
@@ -61,7 +64,7 @@ export default function OrderCard({ order, onPress }: OrderCardProps) {
 
         <View style={styles.infoRow}>
           <Text style={styles.infoText}>{dateDisplay}</Text>
-          <Text style={styles.infoText}>{itemCount} 件商品</Text>
+          <Text style={styles.infoText}>{distinctItems} 款 {totalQuantity} 件</Text>
         </View>
 
         <View style={styles.amountRow}>

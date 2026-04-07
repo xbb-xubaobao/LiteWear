@@ -54,8 +54,10 @@ class Order(db.Model):
         }
 
         if include_details:
-            result['details'] = [detail.to_dict() for detail in self.order_details]
-            result['price_adjustments'] = [adj.to_dict() for adj in self.price_adjustments]
+            result['items'] = [detail.to_dict() for detail in self.order_details]
+            result['details'] = result['items']  # 兼容旧字段
+            result['adjustments'] = [adj.to_dict() for adj in self.price_adjustments]
+            result['price_adjustments'] = result['adjustments']  # 兼容旧字段
 
         return result
 

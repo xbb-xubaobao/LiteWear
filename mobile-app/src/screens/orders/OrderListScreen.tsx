@@ -11,10 +11,12 @@ import {
   Text,
   Button,
   ActivityIndicator,
-  IconButton,
   TextInput,
   Portal,
   Modal,
+  Chip,
+  Card,
+  Divider,
 } from 'react-native-paper';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -30,13 +32,17 @@ export default function OrderListScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<OrdersStackParamList>>();
   const { db, isReady: dbReady } = useDatabase();
 
-  const [selectedDate, setSelectedDate] = useState(getTodayDateString());
+  const [startDate, setStartDate] = useState(getTodayDateString());
+  const [endDate, setEndDate] = useState(getTodayDateString());
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [tempStartDate, setTempStartDate] = useState(getTodayDateString());
+  const [tempEndDate, setTempEndDate] = useState(getTodayDateString());
+  const [totalSales, setTotalSales] = useState(0);
 
   const loadOrders = useCallback(async (reset = false) => {
     if (loading) return;
@@ -47,12 +53,17 @@ export default function OrderListScreen() {
 
       // Fetch online orders
       const onlineResult = await getOrders({
-        date: selectedDate,
+        start_date: startDate,
+        end_date: endDate,
         page: currentPage,
         size: 20,
       });
 
       const onlineOrders: Order[] = onlineResult.items || [];
+
+      // Calculate total sales amount
+      const onlineTotal = onlineOrders.reduce((sum, o) => sum + (o.final_amount || 0), 0);
+      if (reset) setTotalSales(onlineTotal);
 
       // Fetch offline orders from SQLite
       let offlineOrders: Order[] = [];
@@ -61,14 +72,17 @@ export default function OrderListScreen() {
         offlineOrders = rawOffline
           .map((o) => parseOfflineOrder(o))
           .filter((o) => {
-            // Filter by selected date using timestamp
             if (o.created_timestamp) {
               const orderDate = new Date(o.created_timestamp);
               const dateStr = orderDate.toISOString().split('T')[0];
-              return dateStr === selectedDate;
+              return dateStr >= startDate && dateStr <= endDate;
             }
             return false;
           });
+        if (reset) {
+          const offlineTotal = offlineOrders.reduce((sum, o) => sum + (o.final_amount || 0), 0);
+          setTotalSales(onlineTotal + offlineTotal);
+        }
       }
 
       if (reset) {
@@ -88,7 +102,7 @@ export default function OrderListScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [selectedDate, page, loading, db, dbReady]);
+  }, [startDate, endDate, page, loading, db, dbReady]);
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
@@ -103,10 +117,11 @@ export default function OrderListScreen() {
 
   React.useEffect(() => {
     loadOrders(true);
-  }, [selectedDate]);
+  }, [startDate, endDate]);
 
-  const handleDateChange = (date: string) => {
-    setSelectedDate(date);
+  const handleApplyDateRange = () => {
+    setStartDate(tempStartDate);
+    setEndDate(tempEndDate);
     setShowDatePicker(false);
   };
 
@@ -126,7 +141,7 @@ export default function OrderListScreen() {
       <Text style={styles.emptyIcon}>📋</Text>
       <Text style={styles.emptyText}>暂无订单</Text>
       <Text style={styles.emptySubtext}>
-        {selectedDate === getTodayDateString() ? '今天还没有订单记录' : `${selectedDate} 没有订单`}
+        {startDate === endDate ? `${startDate} 没有订单` : `${startDate} ~ ${endDate} 没有订单`}
       </Text>
     </View>
   );
@@ -156,32 +171,71 @@ export default function OrderListScreen() {
         <Appbar.Content title="订单列表" />
       </Appbar.Header>
 
-      {/* Date filter row */}
-      <View style={styles.dateFilterRow}>
-        <TextInput
-          mode="outlined"
-          label="选择日期"
-          value={selectedDate}
-          editable={false}
-          onPressIn={() => setShowDatePicker(true)}
-          right={
-            <TextInput.Icon
-              icon="calendar"
-              onPress={() => setShowDatePicker(true)}
-            />
-          }
-          style={styles.dateInput}
-        />
-        <Button
-          mode="contained"
-          onPress={handleRefresh}
-          icon="refresh"
-          style={styles.refreshBtn}
-          loading={refreshing}
-        >
-          刷新
-        </Button>
-      </View>
+      {/* Date range filter + Query button */}
+      <Card mode="elevated" style={styles.filterCard}>
+        <Card.Content style={styles.filterContent}>
+          <View style={styles.dateRow}>
+            <View style={styles.dateInputWrapper}>
+              <Text style={styles.dateLabel}>开始日期</Text>
+              <TextInput
+                mode="outlined"
+                value={startDate}
+                editable={false}
+                onPressIn={() => {
+                  setTempStartDate(startDate);
+                  setTempEndDate(endDate);
+                  setShowDatePicker(true);
+                }}
+                right={<TextInput.Icon icon="calendar" onPress={() => {
+                  setTempStartDate(startDate);
+                  setTempEndDate(endDate);
+                  setShowDatePicker(true);
+                }} />}
+                style={styles.dateInput}
+              />
+            </View>
+            <Text style={styles.dateSeparator}>~</Text>
+            <View style={styles.dateInputWrapper}>
+              <Text style={styles.dateLabel}>结束日期</Text>
+              <TextInput
+                mode="outlined"
+                value={endDate}
+                editable={false}
+                onPressIn={() => {
+                  setTempStartDate(startDate);
+                  setTempEndDate(endDate);
+                  setShowDatePicker(true);
+                }}
+                right={<TextInput.Icon icon="calendar" onPress={() => {
+                  setTempStartDate(startDate);
+                  setTempEndDate(endDate);
+                  setShowDatePicker(true);
+                }} />}
+                style={styles.dateInput}
+              />
+            </View>
+          </View>
+          <Button
+            mode="contained"
+            onPress={() => loadOrders(true)}
+            icon="magnify"
+            style={styles.queryBtn}
+            loading={loading}
+          >
+            查询
+          </Button>
+        </Card.Content>
+      </Card>
+
+      {/* Sales summary */}
+      {orders.length > 0 && (
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryText}>共 {orders.length} 笔订单</Text>
+          <Chip mode="flat" compact style={styles.totalChip}>
+            合计 {totalSales.toFixed(2)} 元
+          </Chip>
+        </View>
+      )}
 
       {/* Order list */}
       {loading && orders.length === 0 ? (
@@ -210,69 +264,63 @@ export default function OrderListScreen() {
         />
       )}
 
-      {/* Simple date picker modal */}
+      {/* Date range picker modal */}
       <Portal>
         <Modal
           visible={showDatePicker}
           onDismiss={() => setShowDatePicker(false)}
           contentContainerStyle={styles.modalContainer}
         >
-          <Text style={styles.modalTitle}>选择日期</Text>
-          {Platform.OS === 'ios' ? (
-            <View style={styles.iosPickerPlaceholder}>
-              <Text style={styles.iosPickerText}>
-                请使用系统日期选择器
-              </Text>
-              <Button
-                mode="contained"
-                onPress={() => {
-                  const today = getTodayDateString();
-                  handleDateChange(today);
-                }}
-              >
-                今天
-              </Button>
+          <Text style={styles.modalTitle}>选择日期范围</Text>
+          <View style={styles.modalDateSection}>
+            <Text style={styles.modalDateLabel}>开始日期</Text>
+            <View style={styles.modalDateButtons}>
+              {[0, 7, 30].map((days) => {
+                const d = new Date();
+                d.setDate(d.getDate() - days);
+                const dateStr = d.toISOString().split('T')[0];
+                return (
+                  <Chip
+                    key={days}
+                    selected={tempStartDate === dateStr}
+                    onPress={() => setTempStartDate(dateStr)}
+                    style={styles.modalChip}
+                  >
+                    {days === 0 ? '今天' : `${days}天前`}
+                  </Chip>
+                );
+              })}
             </View>
-          ) : (
-            <View style={styles.androidPickerPlaceholder}>
-              <Button
-                mode="outlined"
-                onPress={() => handleDateChange(getTodayDateString())}
-                style={styles.dateOptionBtn}
-              >
-                今天
-              </Button>
-              <Button
-                mode="outlined"
-                onPress={() => {
-                  const yesterday = new Date();
-                  yesterday.setDate(yesterday.getDate() - 1);
-                  handleDateChange(yesterday.toISOString().split('T')[0]);
-                }}
-                style={styles.dateOptionBtn}
-              >
-                昨天
-              </Button>
-              <Button
-                mode="outlined"
-                onPress={() => {
-                  const weekAgo = new Date();
-                  weekAgo.setDate(weekAgo.getDate() - 7);
-                  handleDateChange(weekAgo.toISOString().split('T')[0]);
-                }}
-                style={styles.dateOptionBtn}
-              >
-                7天前
-              </Button>
+          </View>
+          <View style={styles.modalDateSection}>
+            <Text style={styles.modalDateLabel}>结束日期</Text>
+            <View style={styles.modalDateButtons}>
+              {[0, 1, 7].map((days) => {
+                const d = new Date();
+                d.setDate(d.getDate() - days);
+                const dateStr = d.toISOString().split('T')[0];
+                return (
+                  <Chip
+                    key={days}
+                    selected={tempEndDate === dateStr}
+                    onPress={() => setTempEndDate(dateStr)}
+                    style={styles.modalChip}
+                  >
+                    {days === 0 ? '今天' : days === 1 ? '昨天' : '7天前'}
+                  </Chip>
+                );
+              })}
             </View>
-          )}
-          <Button
-            mode="text"
-            onPress={() => setShowDatePicker(false)}
-            style={styles.modalCloseBtn}
-          >
-            取消
-          </Button>
+          </View>
+          <Divider style={styles.modalDivider} />
+          <View style={styles.modalActions}>
+            <Button mode="outlined" onPress={() => setShowDatePicker(false)} style={styles.modalBtn}>
+              取消
+            </Button>
+            <Button mode="contained" onPress={handleApplyDateRange} style={styles.modalBtn}>
+              确定
+            </Button>
+          </View>
         </Modal>
       </Portal>
     </View>
@@ -284,20 +332,51 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F5F5F5',
   },
-  dateFilterRow: {
+  filterCard: {
+    margin: 12,
+    marginBottom: 0,
+  },
+  filterContent: {
+    paddingVertical: 8,
+  },
+  dateRow: {
     flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+  },
+  dateInputWrapper: {
+    flex: 1,
+  },
+  dateLabel: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 4,
+  },
+  dateInput: {
+    backgroundColor: '#FFF',
+  },
+  dateSeparator: {
+    fontSize: 18,
+    color: '#999',
+    paddingBottom: 8,
+  },
+  queryBtn: {
+    marginTop: 12,
+    borderRadius: 8,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 8,
-    gap: 8,
-    backgroundColor: '#FFF',
   },
-  dateInput: {
-    flex: 1,
-    backgroundColor: '#FFF',
+  summaryText: {
+    fontSize: 13,
+    color: '#666',
   },
-  refreshBtn: {
-    height: 56,
+  totalChip: {
+    backgroundColor: '#E3F2FD',
   },
   loadingContainer: {
     flex: 1,
@@ -351,22 +430,32 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     textAlign: 'center',
   },
-  iosPickerPlaceholder: {
-    alignItems: 'center',
-    gap: 12,
+  modalDateSection: {
+    marginBottom: 12,
   },
-  iosPickerText: {
+  modalDateLabel: {
     fontSize: 14,
-    color: '#666',
+    fontWeight: '500',
     marginBottom: 8,
+    color: '#333',
   },
-  androidPickerPlaceholder: {
+  modalDateButtons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
-  dateOptionBtn: {
+  modalChip: {
     marginBottom: 4,
   },
-  modalCloseBtn: {
-    marginTop: 8,
+  modalDivider: {
+    marginVertical: 12,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 12,
+  },
+  modalBtn: {
+    minWidth: 80,
   },
 });

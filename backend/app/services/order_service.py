@@ -153,14 +153,16 @@ class OrderService:
             return False, f'创建订单失败: {str(e)}'
 
     @staticmethod
-    def get_order_list(page=1, size=20, date=None, order_no=None):
+    def get_order_list(page=1, size=20, date=None, start_date=None, end_date=None, order_no=None):
         """
         获取订单列表
 
         Args:
             page: 页码
             size: 每页数量
-            date: 日期筛选 (YYYY-MM-DD)
+            date: 日期筛选 (YYYY-MM-DD) - 兼容旧接口
+            start_date: 开始日期 (YYYY-MM-DD)
+            end_date: 结束日期 (YYYY-MM-DD)
             order_no: 订单号筛选
 
         Returns:
@@ -169,8 +171,31 @@ class OrderService:
         try:
             query = Order.query
 
-            # 日期筛选
-            if date:
+            # 日期段筛选（优先）
+            if start_date and end_date:
+                try:
+                    sd = datetime.strptime(start_date, '%Y-%m-%d').date()
+                    ed = datetime.strptime(end_date, '%Y-%m-%d').date()
+                    query = query.filter(
+                        func.cast(Order.created_at, db.Date) >= sd,
+                        func.cast(Order.created_at, db.Date) <= ed
+                    )
+                except ValueError:
+                    return False, '日期格式错误，请使用 YYYY-MM-DD 格式'
+            elif start_date:
+                try:
+                    sd = datetime.strptime(start_date, '%Y-%m-%d').date()
+                    query = query.filter(func.cast(Order.created_at, db.Date) >= sd)
+                except ValueError:
+                    return False, '开始日期格式错误'
+            elif end_date:
+                try:
+                    ed = datetime.strptime(end_date, '%Y-%m-%d').date()
+                    query = query.filter(func.cast(Order.created_at, db.Date) <= ed)
+                except ValueError:
+                    return False, '结束日期格式错误'
+            elif date:
+                # 兼容旧接口：单日期筛选
                 try:
                     target_date = datetime.strptime(date, '%Y-%m-%d').date()
                     query = query.filter(

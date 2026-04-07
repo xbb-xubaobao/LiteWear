@@ -43,11 +43,11 @@ class OrderDetail(db.Model):
             'exp4': self.exp4,
             'exp5': self.exp5,
             'exp6': self.exp6,
-            # 关联商品信息
+            # 关联商品信息（使用前端期望的字段名）
             'product_name': self.product.name if self.product else None,
-            'product_style_no': self.product.style_no if self.product else None,
-            'product_color': self.product.color if self.product else None,
-            'product_size': self.product.size if self.product else None,
+            'style_no': self.product.style_no if self.product else None,
+            'color': self.product.color if self.product else None,
+            'size': self.product.size if self.product else None,
         }
 
     def __repr__(self):

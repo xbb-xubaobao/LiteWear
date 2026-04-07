@@ -15,7 +15,6 @@ import type {
 // Sales screens
 import HomeScreen from '../screens/sales/HomeScreen';
 import ScanScreen from '../screens/sales/ScanScreen';
-import CheckoutScreen from '../screens/sales/CheckoutScreen';
 
 // Order screens
 import OrderListScreen from '../screens/orders/OrderListScreen';
@@ -37,8 +36,7 @@ function SalesTabNavigator() {
   return (
     <SalesStack.Navigator screenOptions={{ headerShown: false }}>
       <SalesStack.Screen name="SalesHome" component={HomeScreen} />
-      <SalesStack.Screen name="Scan" component={ScanScreen} />
-      <SalesStack.Screen name="Checkout" component={CheckoutScreen} />
+      <SalesStack.Screen name="SalesScan" component={ScanScreen} />
     </SalesStack.Navigator>
   );
 }
