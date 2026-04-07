@@ -20,6 +20,11 @@ export type OrdersStackParamList = {
   OrderDetail: { orderId: number };
 };
 
+// Settings Stack
+export type SettingsStackParamList = {
+  Settings: undefined;
+};
+
 // Root Stack
 export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabParamList>;

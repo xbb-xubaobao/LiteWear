@@ -12,23 +12,20 @@ import type {
   OrdersStackParamList,
 } from './types';
 
-// Placeholder screens - to be replaced with real implementations
-function SalesHomeScreen() {
-  return null;
-}
-function ScanScreen() {
-  return null;
-}
-function CheckoutScreen() {
-  return null;
-}
+// Sales screens
+import HomeScreen from '../screens/sales/HomeScreen';
+import ScanScreen from '../screens/sales/ScanScreen';
+import CheckoutScreen from '../screens/sales/CheckoutScreen';
+
+// Order screens
 import OrderListScreen from '../screens/orders/OrderListScreen';
 import OrderDetailScreen from '../screens/orders/OrderDetailScreen';
-import SetupScreen from '../screens/setup/SetupScreen';
 
-function SettingsScreen() {
-  return null;
-}
+// Settings screen
+import SettingsScreen from '../screens/settings/SettingsScreen';
+
+// Setup screen
+import SetupScreen from '../screens/setup/SetupScreen';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -39,7 +36,7 @@ const SettingsStack = createNativeStackNavigator();
 function SalesTabNavigator() {
   return (
     <SalesStack.Navigator screenOptions={{ headerShown: false }}>
-      <SalesStack.Screen name="SalesHome" component={SalesHomeScreen} />
+      <SalesStack.Screen name="SalesHome" component={HomeScreen} />
       <SalesStack.Screen name="Scan" component={ScanScreen} />
       <SalesStack.Screen name="Checkout" component={CheckoutScreen} />
     </SalesStack.Navigator>
