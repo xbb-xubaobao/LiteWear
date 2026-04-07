@@ -1,118 +1,286 @@
 # 服装入库销售管理系统
 
-## 项目简介
+一套轻量级服装库存销售管理系统，支持库存管理、条码化销售和基础数据看板。系统由 **后端 API**、**Web 管理后台** 和 **移动端 APP** 三部分组成，适用于单人或小团队（3-5人）的服装店内销售场景。
 
-一套轻量级服装库存销售管理系统，支持库存管理、条码化销售和基础数据看板。
-
-## 技术栈
-
-### 后端
-- **框架**: Flask (Python)
-- **数据库**: SQL Server 2019
-- **ORM**: SQLAlchemy
-- **Excel处理**: openpyxl
-
-### 前端
-- **框架**: Vue 3
-- **UI组件**: Element Plus
-- **构建工具**: Vite
-- **图表**: ECharts
-
-## 项目结构
+## 项目架构
 
 ```
 X_2603311/
-├── backend/                    # 后端项目
-│   ├── app/
-│   │   ├── models/            # 数据模型
-│   │   ├── routes/            # API 路由
-│   │   ├── services/          # 业务逻辑
-│   │   └── utils/             # 工具函数
-│   ├── migrations/            # 数据库脚本
-│   ├── config.py              # 配置文件
-│   ├── requirements.txt       # Python 依赖
-│   ├── run.py                 # 启动入口
-│   └── start.bat              # Windows 启动脚本
-│
-├── frontend/                   # 前端项目
-│   ├── src/
-│   │   ├── api/               # API 接口
-│   │   ├── views/             # 页面组件
-│   │   ├── router/            # 路由配置
-│   │   ├── App.vue            # 根组件
-│   │   └── main.js            # 入口文件
-│   ├── package.json           # Node 依赖
-│   ├── vite.config.js         # Vite 配置
-│   └── start.bat              # Windows 启动脚本
-│
+├── backend/          # 后端 API 服务（Flask + SQL Server）
+├── frontend/         # Web 管理后台（Vue 3 + Element Plus）
+├── mobile-app/       # 移动端 APP（React Native + Expo）
 ├── 服装入库销售管理系统开发规划文档.md
 ├── 部署指南.md
 └── README.md
 ```
 
+---
+
+## 一、后端 API（/backend）
+
+### 技术栈
+
+| 项目 | 技术 |
+|------|------|
+| 框架 | Flask (Python 3.9+) |
+| 数据库 | SQL Server 2019 |
+| ORM | SQLAlchemy |
+| Excel | openpyxl |
+
+### 目录结构
+
+```
+backend/
+├── app/
+│   ├── models/            # 数据模型（Product, Order, Inventory 等）
+│   ├── routes/            # RESTful API 路由（/api/v1/*）
+│   ├── services/          # 业务逻辑层
+│   └── utils/             # 工具函数（条码生成、Excel处理、响应封装）
+├── migrations/            # 数据库初始化脚本
+├── exports/               # 导出的 Excel 文件
+├── uploads/               # 上传的 Excel 文件
+├── config.py              # 配置（数据库连接、端口）
+├── requirements.txt       # Python 依赖
+├── run.py                 # 启动入口
+└── start.bat              # Windows 启动脚本
+```
+
+### 核心 API
+
+| 模块 | 端点 | 说明 |
+|------|------|------|
+| 商品管理 | `GET/POST/PUT/DELETE /api/v1/products` | 商品 CRUD |
+| | `POST /api/v1/products/import` | Excel 批量导入 |
+| | `GET /api/v1/products/export` | 导出标签数据 |
+| 库存管理 | `GET /api/v1/inventory` | 库存查询 |
+| | `POST /api/v1/inventory/update` | 库存更新 |
+| | `GET /api/v1/inventory/check` | 库存盘点 |
+| 销售收银 | `GET /api/v1/sales/scan?barcode=` | 扫码识别商品 |
+| | `POST /api/v1/sales/orders` | 创建销售订单 |
+| | `GET /api/v1/sales/orders` | 订单列表 |
+| | `POST /api/v1/sales/orders/{id}/adjust-price` | 价格调整 |
+| | `POST /api/v1/sales/sync/orders` | 离线订单同步 |
+| 报表统计 | `GET /api/v1/reports/dashboard/summary` | 看板统计 |
+| | `GET /api/v1/reports/sales` | 销售报表 |
+| | `GET /api/v1/reports/financial` | 财务报表 |
+| 系统配置 | `GET/PUT /api/v1/configs` | 系统参数配置 |
+
+### 启动方式
+
+```bash
+cd backend
+# 双击 start.bat 或命令行：
+python run.py
+# 服务地址: http://localhost:16601
+# 健康检查: http://localhost:16601/health
+```
+
+---
+
+## 二、Web 管理后台（/frontend）
+
+### 技术栈
+
+| 项目 | 技术 |
+|------|------|
+| 框架 | Vue 3（组合式 API） |
+| UI 组件 | Element Plus |
+| 构建工具 | Vite |
+| 图表 | ECharts |
+| HTTP 客户端 | Axios |
+
+### 目录结构
+
+```
+frontend/
+├── src/
+│   ├── api/               # API 接口封装
+│   ├── views/             # 页面组件
+│   ├── components/        # 可复用组件
+│   ├── router/            # 路由配置
+│   ├── App.vue            # 根组件
+│   └── main.js            # 入口文件
+├── index.html
+├── package.json
+├── vite.config.js         # Vite 配置（含 API 代理）
+└── start.bat              # Windows 启动脚本
+```
+
+### 功能模块
+
+| 模块 | 页面 | 说明 |
+|------|------|------|
+| 商品管理 | 商品列表、新增、编辑 | CRUD + 条码生成 + Excel 导入导出 |
+| 库存管理 | 库存查询、盘点 | 实时库存、入库/出库操作 |
+| 订单管理 | 订单列表、订单详情 | 订单查询、价格调整记录追溯 |
+| 数据看板 | 看板统计 | 库存/销售/毛利可视化图表 |
+| 报表中心 | 销售/财务/库存报表 | 数据导出 |
+| 系统配置 | 配置管理 | 系统参数设置 |
+
+### 启动方式
+
+```bash
+cd frontend
+# 双击 start.bat 或命令行：
+npm install  # 首次运行
+npm run dev
+# 访问地址: http://localhost:16701
+# Vite 代理将 /api 转发到后端 http://localhost:16601
+```
+
+---
+
+## 三、移动端 APP（/mobile-app）
+
+### 技术栈
+
+| 项目 | 技术 |
+|------|------|
+| 框架 | React Native (Expo SDK 54) |
+| 语言 | TypeScript 5.9 |
+| UI 组件 | react-native-paper (Material Design 3) |
+| 导航 | @react-navigation 7 |
+| 状态管理 | Zustand 5 |
+| 扫码 | expo-camera 17 |
+| 离线存储 | expo-sqlite 16 |
+| 网络监听 | @react-native-community/netinfo |
+
+### 目录结构
+
+```
+mobile-app/
+├── App.tsx                          # 应用入口
+├── app.json                         # Expo 配置
+├── src/
+│   ├── api/                         # API 接口层（Axios）
+│   ├── config/                      # 应用配置（AsyncStorage）
+│   ├── db/                          # 本地数据库（SQLite）
+│   ├── navigation/                  # 导航配置
+│   ├── screens/                     # 页面组件
+│   │   ├── setup/                   # 首次启动设置
+│   │   ├── sales/                   # 销售收银（首页/扫码/结算）
+│   │   ├── orders/                  # 订单管理（列表/详情）
+│   │   └── settings/                # 系统设置
+│   ├── components/                  # 可复用组件
+│   ├── sync/                        # 离线同步（引擎/管理器）
+│   ├── hooks/                       # 自定义 Hooks
+│   ├── types/                       # TypeScript 类型定义
+│   └── utils/                       # 工具函数
+└── README.md                        # APP 详细说明
+```
+
+### 核心功能
+
+| 功能 | 说明 |
+|------|------|
+| 扫码销售 | expo-camera 自动识别条码，支持手动输入 |
+| 购物车 | 商品添加、数量调整、实时计算 |
+| 价格调整 | 单品改价、整单折扣（百分比/固定金额） |
+| 在线提交 | 网络正常时直接调用后端 API |
+| 离线保存 | 无网络时保存到 SQLite，标记待同步 |
+| 自动同步 | 网络恢复/前台激活/每5分钟定时触发 |
+| 订单管理 | 订单列表（日期筛选）、订单详情 |
+| 设置管理 | 服务器地址、操作员信息、缓存清理 |
+
+### 启动方式
+
+```bash
+cd mobile-app
+npm install
+npx expo start
+# 手机安装 Expo Go 扫码预览
+# 或使用模拟器：npx expo start --android / --ios
+```
+
+### 离线同步机制
+
+```
+用户提交订单 → 检查网络
+  ├─ 在线 → 调用后端 API 创建订单
+  └─ 离线 → 保存 SQLite（synced=0）
+              ↓
+    网络恢复/前台激活/定时检查
+              ↓
+    批量上传（10笔/批，失败重试3次）
+              ↓
+    成功后标记 synced=1
+```
+
+---
+
+## 数据库设计
+
+### 核心表
+
+| 表名 | 说明 |
+|------|------|
+| products | 商品信息（条码、款号、面料、价格等） |
+| inventory | 库存记录（在库/已售数量） |
+| orders | 销售订单（订单号、金额、支付状态） |
+| order_details | 订单明细（商品、数量、单价） |
+| order_price_adjustments | 价格调整记录 |
+| system_configs | 系统配置项 |
+
+### 数据库连接
+
+- 服务器: `172.16.1.166:22626`
+- 数据库: `clothing_inventory_db`
+- 初始化脚本: `backend/migrations/init_schema.sql`
+
+---
+
 ## 快速开始
 
 ### 1. 初始化数据库
+
 使用 SQL Server Management Studio 执行 `backend/migrations/init_schema.sql`
 
 ### 2. 启动后端
+
 ```bash
 cd backend
-# 双击 start.bat 或命令行执行：
 python run.py
+# 服务地址: http://localhost:16601
 ```
 
-### 3. 启动前端
+### 3. 启动 Web 管理后台
+
 ```bash
 cd frontend
-# 双击 start.bat 或命令行执行：
-npm install
+npm install  # 首次
 npm run dev
+# 访问地址: http://localhost:16701
 ```
 
-### 4. 访问系统
-打开浏览器访问 http://localhost:16701
+### 4. 启动移动端 APP
 
-## 功能模块
+```bash
+cd mobile-app
+npm install  # 首次
+npx expo start
+# 手机安装 Expo Go 扫码预览
+```
 
-### 商品管理
-- 商品信息 CRUD
-- 条码自动生成
-- Excel 批量导入导出
-- 条码标签打印数据导出
+---
 
-### 库存管理
-- 实时库存查询
-- 入库/出库操作
-- 库存盘点
-- 库存预警
+## 开发里程碑
 
-### 销售收银
-- 条码扫描识别
-- 商品快速添加
-- 价格调整（单品/整单）
-- 订单生成
+| 阶段 | 内容 | 状态 |
+|------|------|------|
+| 第一阶段 | 基础框架搭建、数据库建表 | ✅ 完成 |
+| 第二阶段 | 商品入库、条码导出、库存管理 | ✅ 完成 |
+| 第三阶段 | APP扫码销售、价格调整、离线同步 | ✅ 完成 |
+| 第四阶段 | 数据看板、报表导出 | ✅ 完成 |
+| 第五阶段 | 测试优化、部署上线 | 进行中 |
 
-### 订单管理
-- 订单列表查询
-- 订单详情查看
-- 价格调整记录
+---
 
-### 数据看板
-- 库存统计
-- 销售统计
-- 毛利分析
-- 图表可视化
+## 条码编号规则
 
-### 报表中心
-- 销售明细报表
-- 财务报表
-- 库存盘点报表
-- 数据导出
+- 商品条码: `SP` + 日期(YYYYMMDD) + 序号 (如 `SP20260331001`)
+- 订单号: `XS` + 日期(YYYYMMDD) + 序号 (如 `XS20260331001`)
 
-## API 文档
-
-详见 [部署指南.md](./部署指南.md)
+---
 
 ## 许可证
 

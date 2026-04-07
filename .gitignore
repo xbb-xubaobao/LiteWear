@@ -76,3 +76,5 @@ backend/exports/
 *.tmp
 *.log
 deleteme.txt
+
+/.opencode/
