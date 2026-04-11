@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { TextInput, HelperText } from 'react-native-paper';
 import { isValidBarcode } from '@/utils/barcode';
+import { LGColors, LGRadius } from '@/theme/liquidGlass';
 
 interface BarcodeInputProps {
   onSubmit: (barcode: string) => void;
@@ -55,10 +56,15 @@ export default function BarcodeInput({
           styles.input,
           showError && styles.inputError,
         ]}
+        outlineColor={LGColors.border}
+        activeOutlineColor={LGColors.primary}
+        textColor={LGColors.textPrimary}
+        placeholderTextColor={LGColors.textMuted}
         left={
           <TextInput.Icon
             icon="barcode-scan"
             size={22}
+            color={LGColors.secondary}
           />
         }
         right={
@@ -70,11 +76,12 @@ export default function BarcodeInput({
                 setBarcode('');
                 setShowError(false);
               }}
+              color={LGColors.textMuted}
             />
           ) : null
         }
       />
-      <HelperText type="error" visible={showError}>
+      <HelperText type="error" visible={showError} style={styles.helperText}>
         条码格式不正确，应为 SP + 日期 + 序号（如 SP20260331001）
       </HelperText>
     </View>
@@ -86,10 +93,13 @@ const styles = StyleSheet.create({
     marginVertical: 4,
   },
   input: {
-    backgroundColor: 'white',
+    backgroundColor: LGColors.bgInput,
     fontSize: 16,
   },
   inputError: {
-    borderColor: '#ef4444',
+    borderColor: LGColors.error,
+  },
+  helperText: {
+    color: LGColors.error,
   },
 });

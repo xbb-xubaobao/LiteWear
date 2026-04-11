@@ -12,6 +12,7 @@ import {
 } from 'react-native-paper';
 import { useCartStore } from '@/hooks/useCartStore';
 import { formatCurrency } from '@/utils/format';
+import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
 
 interface PriceAdjustModalProps {
   visible: boolean;
@@ -25,7 +26,6 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
   const setDiscount = useCartStore((state) => state.setDiscount);
   const totalAmount = useCartStore((state) => state.totalAmount());
 
-  // Custom tab buttons
   const TabButton = ({ tab, label }: { tab: 'single' | 'order'; label: string }) => (
     <TouchableOpacity
       onPress={() => {
@@ -39,7 +39,6 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
       ]}
     >
       <Text
-        variant="bodyMedium"
         style={[
           styles.tabButtonText,
           activeTab === tab && styles.tabButtonTextActive,
@@ -50,12 +49,10 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
     </TouchableOpacity>
   );
 
-  // Single item price adjustment
   const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
   const [newPrice, setNewPrice] = useState('');
   const [priceError, setPriceError] = useState('');
 
-  // Order discount
   const [discountType, setDiscountType] = useState<'percentage' | 'fixed'>('percentage');
   const [discountValue, setDiscountValue] = useState('');
   const [discountError, setDiscountError] = useState('');
@@ -127,11 +124,10 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
         onDismiss={handleDismiss}
         contentContainerStyle={styles.modalContainer}
       >
-        <Text variant="titleLarge" style={styles.title}>
+        <Text style={styles.title}>
           价格调整
         </Text>
 
-        {/* Custom Tab Buttons */}
         <View style={styles.tabs}>
           <TabButton tab="single" label="单品改价" />
           <TabButton tab="order" label="整单折扣" />
@@ -140,12 +136,11 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
         <ScrollView style={styles.scrollContent} showsVerticalScrollIndicator={false}>
           {activeTab === 'single' ? (
             <View style={styles.tabContent}>
-              {/* Product selector */}
-              <Text variant="bodyMedium" style={styles.sectionLabel}>
+              <Text style={styles.sectionLabel}>
                 选择商品
               </Text>
               {items.length === 0 ? (
-                <Text variant="bodyMedium" style={styles.emptyText}>
+                <Text style={styles.emptyText}>
                   购物车为空
                 </Text>
               ) : (
@@ -154,6 +149,8 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                     key={item.product_id}
                     title={item.name}
                     description={`${item.style_no} | ${item.color || '-'} | ${item.size || '-'} | 原价: ${formatCurrency(item.original_price)}`}
+                    titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
+                    descriptionStyle={{ color: LGColors.textMuted, fontSize: 11 }}
                     left={(props) => (
                       <List.Icon
                         {...props}
@@ -162,6 +159,7 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                             ? 'radiobox-marked'
                             : 'radiobox-blank'
                         }
+                        color={selectedProductId === item.product_id ? LGColors.primary : LGColors.textMuted}
                       />
                     )}
                     onPress={() => handleSelectProduct(item.product_id)}
@@ -174,7 +172,6 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                 ))
               )}
 
-              {/* New price input */}
               {selectedProduct && (
                 <View style={styles.priceInputSection}>
                   <TextInput
@@ -188,18 +185,19 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                     mode="outlined"
                     error={!!priceError}
                     style={styles.input}
+                    outlineColor={LGColors.borderStrong}
+                    activeOutlineColor={LGColors.primary}
+                    textColor={LGColors.textPrimary}
                     left={<TextInput.Affix text="¥" />}
                   />
                   {priceError ? (
-                    <Text variant="bodySmall" style={styles.errorText}>
-                      {priceError}
-                    </Text>
+                    <Text style={styles.errorText}>{priceError}</Text>
                   ) : null}
                   <View style={styles.priceComparison}>
-                    <Text variant="bodySmall" style={styles.priceComparisonText}>
+                    <Text style={styles.priceComparisonText}>
                       原价: {formatCurrency(selectedProduct.original_price)}
                     </Text>
-                    <Text variant="bodySmall" style={styles.priceComparisonText}>
+                    <Text style={styles.priceComparisonText}>
                       现价: {formatCurrency(newPrice || '0')}
                     </Text>
                   </View>
@@ -211,14 +209,15 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                 onPress={handleApplySinglePrice}
                 disabled={!selectedProductId || !newPrice}
                 style={styles.applyButton}
+                buttonColor={LGColors.primary}
+                textColor="#FFFFFF"
               >
                 应用改价
               </Button>
             </View>
           ) : (
             <View style={styles.tabContent}>
-              {/* Discount type selector */}
-              <Text variant="bodyMedium" style={styles.sectionLabel}>
+              <Text style={styles.sectionLabel}>
                 折扣类型
               </Text>
               <SegmentedButtons
@@ -231,7 +230,6 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                 style={styles.segmentedButtons}
               />
 
-              {/* Discount value input */}
               <View style={styles.discountInputSection}>
                 <TextInput
                   label={discountType === 'percentage' ? '折扣比例 (%)' : '折扣金额 (¥)'}
@@ -244,6 +242,9 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                   mode="outlined"
                   error={!!discountError}
                   style={styles.input}
+                  outlineColor={LGColors.borderStrong}
+                  activeOutlineColor={LGColors.primary}
+                  textColor={LGColors.textPrimary}
                   right={
                     <TextInput.Affix
                       text={discountType === 'percentage' ? '%' : '¥'}
@@ -251,12 +252,9 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                   }
                 />
                 {discountError ? (
-                  <Text variant="bodySmall" style={styles.errorText}>
-                    {discountError}
-                  </Text>
+                  <Text style={styles.errorText}>{discountError}</Text>
                 ) : null}
 
-                {/* Quick discount buttons */}
                 {discountType === 'percentage' && (
                   <View style={styles.quickDiscountRow}>
                     {[5, 10, 15, 20, 50].map((pct) => (
@@ -265,6 +263,7 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                         selected={discountValue === pct.toString()}
                         onPress={() => setDiscountValue(pct.toString())}
                         style={styles.quickChip}
+                        selectedColor={LGColors.primary}
                       >
                         {pct}%
                       </Chip>
@@ -272,13 +271,12 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                   </View>
                 )}
 
-                {/* Preview */}
                 <View style={styles.discountPreview}>
-                  <Text variant="bodySmall" style={styles.previewText}>
+                  <Text style={styles.previewText}>
                     商品合计: {formatCurrency(totalAmount)}
                   </Text>
                   {discountValue && !isNaN(parseFloat(discountValue)) && (
-                    <Text variant="bodySmall" style={styles.previewText}>
+                    <Text style={styles.previewText}>
                       {discountType === 'percentage'
                         ? `折扣金额: ${formatCurrency(totalAmount * (parseFloat(discountValue) / 100))}`
                         : `折扣金额: ${formatCurrency(Math.min(parseFloat(discountValue), totalAmount))}`}
@@ -292,6 +290,8 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                 onPress={handleApplyDiscount}
                 disabled={!discountValue}
                 style={styles.applyButton}
+                buttonColor={LGColors.primary}
+                textColor="#FFFFFF"
               >
                 应用折扣
               </Button>
@@ -299,7 +299,7 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
           )}
         </ScrollView>
 
-        <Button mode="text" onPress={handleDismiss} style={styles.cancelButton}>
+        <Button mode="text" onPress={handleDismiss} style={styles.cancelButton} textColor={LGColors.textMuted}>
           取消
         </Button>
       </Modal>
@@ -309,39 +309,48 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
 
 const styles = StyleSheet.create({
   modalContainer: {
-    backgroundColor: 'white',
+    backgroundColor: LGColors.bgCardSolid,
     margin: 20,
-    borderRadius: 16,
+    borderRadius: LGRadius.lg,
     padding: 16,
     maxHeight: '80%',
+    borderWidth: 1,
+    borderColor: LGColors.borderSubtle,
+    ...LGShadows.card,
   },
   title: {
-    fontWeight: '700',
+    fontWeight: '800',
     textAlign: 'center',
     marginBottom: 12,
+    fontSize: 20,
+    color: LGColors.textPrimary,
+    letterSpacing: 0.5,
   },
   tabs: {
     flexDirection: 'row',
     marginBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    backgroundColor: LGColors.bgInput,
+    borderRadius: LGRadius.pill,
+    padding: 3,
   },
   tabButton: {
     flex: 1,
-    paddingVertical: 12,
+    paddingVertical: 10,
     alignItems: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    borderRadius: LGRadius.pill,
   },
   tabButtonActive: {
-    borderBottomColor: '#1976D2',
+    backgroundColor: LGColors.primary,
+    ...LGShadows.subtle,
   },
   tabButtonText: {
-    color: '#6b7280',
+    color: LGColors.textMuted,
+    fontWeight: '600',
+    fontSize: 13,
   },
   tabButtonTextActive: {
-    color: '#1976D2',
-    fontWeight: '600',
+    color: '#FFFFFF',
+    fontWeight: '800',
   },
   scrollContent: {
     maxHeight: 400,
@@ -350,18 +359,22 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   sectionLabel: {
-    fontWeight: '600',
+    fontWeight: '800',
     marginBottom: 8,
-    color: '#374151',
+    color: LGColors.primary,
+    fontSize: 13,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   emptyText: {
-    color: '#9ca3af',
+    color: LGColors.textMuted,
     textAlign: 'center',
     paddingVertical: 16,
+    fontSize: 14,
   },
   selectedItem: {
-    backgroundColor: '#eff6ff',
-    borderRadius: 8,
+    backgroundColor: LGColors.iridescentPurple,
+    borderRadius: 10,
   },
   priceInputSection: {
     marginTop: 12,
@@ -372,11 +385,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   input: {
-    backgroundColor: 'white',
+    backgroundColor: LGColors.bgInput,
   },
   errorText: {
-    color: '#ef4444',
+    color: LGColors.error,
     marginTop: 4,
+    fontSize: 12,
   },
   priceComparison: {
     flexDirection: 'row',
@@ -384,7 +398,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   priceComparisonText: {
-    color: '#6b7280',
+    color: LGColors.textMuted,
+    fontSize: 13,
   },
   segmentedButtons: {
     marginBottom: 12,
@@ -399,18 +414,21 @@ const styles = StyleSheet.create({
     marginRight: 0,
   },
   discountPreview: {
-    backgroundColor: '#f9fafb',
+    backgroundColor: LGColors.iridescentBlue,
     padding: 12,
-    borderRadius: 8,
+    borderRadius: LGRadius.md,
     gap: 4,
     marginTop: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(144, 224, 239, 0.3)',
   },
   previewText: {
-    color: '#4b5563',
+    color: LGColors.textSecondary,
+    fontSize: 13,
   },
   applyButton: {
     marginTop: 16,
-    borderRadius: 8,
+    borderRadius: LGRadius.pill,
   },
   cancelButton: {
     marginTop: 4,

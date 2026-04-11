@@ -3,17 +3,14 @@ import {
   View,
   StyleSheet,
   ScrollView,
-  FlatList,
 } from 'react-native';
 import {
   Appbar,
   Text,
   Card,
   Divider,
-  List,
   Chip,
   ActivityIndicator,
-  Surface,
 } from 'react-native-paper';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -24,6 +21,7 @@ import { useDatabase } from '@/db/provider';
 import { getAllOfflineOrders, parseOfflineOrder } from '@/db/queries';
 import { formatCurrency, formatDateTime } from '@/utils/format';
 import type { Order, OrderItem, PriceAdjustment } from '@/types/order';
+import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
 
 type OrderDetailRouteProp = RouteProp<OrdersStackParamList, 'OrderDetail'>;
 
@@ -46,14 +44,12 @@ export default function OrderDetailScreen() {
     setError(null);
 
     try {
-      // Try fetching from API first
       try {
         const data = await getOrderDetail(orderId);
         setOrder(data);
         setLoading(false);
         return;
       } catch (apiError) {
-        // If API fails, try offline database
         if (dbReady && db) {
           const offlineOrders = await getAllOfflineOrders(db);
           const matched = offlineOrders.find(
@@ -77,12 +73,12 @@ export default function OrderDetailScreen() {
   if (loading) {
     return (
       <View style={styles.container}>
-        <Appbar.Header elevated>
-          <Appbar.BackAction onPress={() => navigation.goBack()} />
-          <Appbar.Content title="订单详情" />
+        <Appbar.Header style={styles.header}>
+          <Appbar.BackAction onPress={() => navigation.goBack()} color={LGColors.textPrimary} />
+          <Appbar.Content title="订单详情" titleStyle={styles.headerTitle} />
         </Appbar.Header>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={LGColors.primary} />
           <Text style={styles.loadingText}>加载中...</Text>
         </View>
       </View>
@@ -92,12 +88,14 @@ export default function OrderDetailScreen() {
   if (error || !order) {
     return (
       <View style={styles.container}>
-        <Appbar.Header elevated>
-          <Appbar.BackAction onPress={() => navigation.goBack()} />
-          <Appbar.Content title="订单详情" />
+        <Appbar.Header style={styles.header}>
+          <Appbar.BackAction onPress={() => navigation.goBack()} color={LGColors.textPrimary} />
+          <Appbar.Content title="订单详情" titleStyle={styles.headerTitle} />
         </Appbar.Header>
         <View style={styles.errorContainer}>
-          <Text style={styles.errorIcon}>⚠️</Text>
+          <View style={styles.errorCircle}>
+            <Text style={styles.errorIconText}>!</Text>
+          </View>
           <Text style={styles.errorText}>{error || '订单不存在'}</Text>
         </View>
       </View>
@@ -106,10 +104,10 @@ export default function OrderDetailScreen() {
 
   const paymentStatusColor =
     order.payment_status === '已确认' || order.payment_status === 'completed'
-      ? '#4CAF50'
+      ? LGColors.success
       : order.payment_status === 'pending'
-        ? '#FF9800'
-        : '#9E9E9E';
+        ? LGColors.warning
+        : LGColors.textMuted;
 
   const itemsSubtotal = order.items?.reduce(
     (sum, item) => sum + item.subtotal,
@@ -118,167 +116,175 @@ export default function OrderDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <Appbar.Header elevated>
-        <Appbar.BackAction onPress={() => navigation.goBack()} />
+      <Appbar.Header style={styles.header}>
+        <Appbar.BackAction onPress={() => navigation.goBack()} color={LGColors.textPrimary} />
         <Appbar.Content
           title={order.order_no || '订单详情'}
           subtitle={order.created_at ? formatDateTime(order.created_at) : undefined}
+          titleStyle={styles.headerTitle}
+          subtitleStyle={styles.headerSubtitle}
         />
       </Appbar.Header>
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        {/* Order Info Card */}
-        <Card mode="elevated" style={styles.card}>
-          <Card.Content>
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <View style={[styles.cardAccent, { backgroundColor: LGColors.primary }]} />
             <Text style={styles.sectionTitle}>订单信息</Text>
-            <Divider style={styles.divider} />
+          </View>
+          <Divider style={styles.divider} />
 
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>订单号</Text>
+            <Text style={styles.infoValue}>{order.order_no || '-'}</Text>
+          </View>
+
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>下单时间</Text>
+            <Text style={styles.infoValue}>
+              {order.created_at ? formatDateTime(order.created_at) : '-'}
+            </Text>
+          </View>
+
+          {order.created_by && (
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>订单号</Text>
-              <Text style={styles.infoValue}>{order.order_no || '-'}</Text>
+              <Text style={styles.infoLabel}>创建人</Text>
+              <Text style={styles.infoValue}>{order.created_by}</Text>
             </View>
+          )}
 
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>下单时间</Text>
-              <Text style={styles.infoValue}>
-                {order.created_at ? formatDateTime(order.created_at) : '-'}
-              </Text>
-            </View>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>支付状态</Text>
+            <Chip
+              mode="outlined"
+              compact
+              textStyle={[styles.statusText, { color: paymentStatusColor }]}
+              style={[styles.statusChip, { borderColor: paymentStatusColor }]}
+            >
+              {order.payment_status || '未知'}
+            </Chip>
+          </View>
+        </View>
 
-            {order.created_by && (
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>创建人</Text>
-                <Text style={styles.infoValue}>{order.created_by}</Text>
-              </View>
-            )}
-
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>支付状态</Text>
-              <Chip
-                mode="outlined"
-                compact
-                textStyle={[styles.statusText, { color: paymentStatusColor }]}
-                style={[styles.statusChip, { borderColor: paymentStatusColor }]}
-              >
-                {order.payment_status || '未知'}
-              </Chip>
-            </View>
-          </Card.Content>
-        </Card>
-
-        {/* Order Items Card */}
-        <Card mode="elevated" style={styles.card}>
-          <Card.Content>
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <View style={[styles.cardAccent, { backgroundColor: LGColors.secondary }]} />
             <Text style={styles.sectionTitle}>
               商品明细 ({order.items?.length || 0} 件)
             </Text>
+          </View>
+          <Divider style={styles.divider} />
+
+          {order.items?.map((item, index) => (
+            <React.Fragment key={item.id || index}>
+              {index > 0 && <Divider style={styles.itemDivider} />}
+              <View style={styles.itemRow}>
+                <View style={styles.itemInfo}>
+                  <Text style={styles.itemName} numberOfLines={1}>
+                    {item.product_name || item.barcode}
+                  </Text>
+                  <Text style={styles.itemBarcode} numberOfLines={1}>
+                    {item.barcode}
+                  </Text>
+                  {(item.style_no || item.size || item.color) && (
+                    <View style={styles.itemChips}>
+                      {[item.style_no, item.size, item.color].filter(Boolean).map((s, i) => (
+                        <View key={i} style={styles.itemChip}>
+                          <Text style={styles.itemChipText}>{s}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                </View>
+                <View style={styles.itemPricing}>
+                  <Text style={styles.itemQuantity}>x{item.quantity}</Text>
+                  <Text style={styles.itemPrice}>
+                    {formatCurrency(item.unit_price)}
+                  </Text>
+                  <Text style={styles.itemSubtotal}>
+                    {formatCurrency(item.subtotal)}
+                  </Text>
+                </View>
+              </View>
+            </React.Fragment>
+          ))}
+        </View>
+
+        {order.adjustments && order.adjustments.length > 0 && (
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <View style={[styles.cardAccent, { backgroundColor: LGColors.accent }]} />
+              <Text style={styles.sectionTitle}>
+                价格调整 ({order.adjustments.length} 条)
+              </Text>
+            </View>
             <Divider style={styles.divider} />
 
-            {order.items?.map((item, index) => (
-              <React.Fragment key={item.id || index}>
+            {order.adjustments.map((adj, index) => (
+              <React.Fragment key={adj.id || index}>
                 {index > 0 && <Divider style={styles.itemDivider} />}
-                <View style={styles.itemRow}>
-                  <View style={styles.itemInfo}>
-                    <Text style={styles.itemName} numberOfLines={1}>
-                      {item.product_name || item.barcode}
-                    </Text>
-                    <Text style={styles.itemBarcode} numberOfLines={1}>
-                      条码: {item.barcode}
-                    </Text>
-                    {(item.style_no || item.size || item.color) && (
-                      <Text style={styles.itemSpecs}>
-                        {[item.style_no, item.size, item.color].filter(Boolean).join(' / ')}
+                <View style={styles.adjustmentRow}>
+                  <View style={styles.adjustmentInfo}>
+                    <Chip
+                      mode="outlined"
+                      compact
+                      style={styles.adjustmentTypeChip}
+                      textStyle={{ color: LGColors.accent, fontSize: 10, lineHeight: 14 }}
+                    >
+                      {adj.adjustment_type === 'single_item' ? '单品调价' : '整单优惠'}
+                    </Chip>
+                    {adj.reason && (
+                      <Text style={styles.adjustmentReason} numberOfLines={1}>
+                        {adj.reason}
                       </Text>
                     )}
                   </View>
-                  <View style={styles.itemPricing}>
-                    <Text style={styles.itemQuantity}>x{item.quantity}</Text>
-                    <Text style={styles.itemPrice}>
-                      {formatCurrency(item.unit_price)}
+                  <View style={styles.adjustmentPricing}>
+                    <Text style={styles.adjustmentOriginal}>
+                      {formatCurrency(adj.original_price)}
                     </Text>
-                    <Text style={styles.itemSubtotal}>
-                      {formatCurrency(item.subtotal)}
+                    <Text style={styles.adjustmentArrow}>→</Text>
+                    <Text style={styles.adjustmentNew}>
+                      {formatCurrency(adj.adjusted_price)}
                     </Text>
                   </View>
                 </View>
               </React.Fragment>
             ))}
-          </Card.Content>
-        </Card>
-
-        {/* Price Adjustments Card */}
-        {order.adjustments && order.adjustments.length > 0 && (
-          <Card mode="elevated" style={styles.card}>
-            <Card.Content>
-              <Text style={styles.sectionTitle}>
-                价格调整 ({order.adjustments.length} 条)
-              </Text>
-              <Divider style={styles.divider} />
-
-              {order.adjustments.map((adj, index) => (
-                <React.Fragment key={adj.id || index}>
-                  {index > 0 && <Divider style={styles.itemDivider} />}
-                  <View style={styles.adjustmentRow}>
-                    <View style={styles.adjustmentInfo}>
-                      <Chip
-                        mode="outlined"
-                        compact
-                        style={styles.adjustmentTypeChip}
-                      >
-                        {adj.adjustment_type === 'single_item' ? '单品调价' : '整单优惠'}
-                      </Chip>
-                      {adj.reason && (
-                        <Text style={styles.adjustmentReason} numberOfLines={1}>
-                          {adj.reason}
-                        </Text>
-                      )}
-                    </View>
-                    <View style={styles.adjustmentPricing}>
-                      <Text style={styles.adjustmentOriginal}>
-                        {formatCurrency(adj.original_price)}
-                      </Text>
-                      <Text style={styles.adjustmentArrow}>→</Text>
-                      <Text style={styles.adjustmentNew}>
-                        {formatCurrency(adj.adjusted_price)}
-                      </Text>
-                    </View>
-                  </View>
-                </React.Fragment>
-              ))}
-            </Card.Content>
-          </Card>
+          </View>
         )}
 
-        {/* Order Summary Card */}
-        <Card mode="elevated" style={[styles.card, styles.summaryCard]}>
-          <Card.Content>
+        <View style={[styles.card, styles.summaryCard]}>
+          <View style={styles.summaryHighlight} />
+          <View style={styles.cardHeader}>
+            <View style={[styles.cardAccent, { backgroundColor: LGColors.secondary }]} />
             <Text style={styles.sectionTitle}>订单合计</Text>
-            <Divider style={styles.divider} />
+          </View>
+          <Divider style={styles.divider} />
 
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>商品合计</Text>
+            <Text style={styles.summaryValue}>{formatCurrency(itemsSubtotal)}</Text>
+          </View>
+
+          {order.discount_amount > 0 && (
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>商品合计</Text>
-              <Text style={styles.summaryValue}>{formatCurrency(itemsSubtotal)}</Text>
-            </View>
-
-            {order.discount_amount > 0 && (
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>优惠金额</Text>
-                <Text style={[styles.summaryValue, styles.discountValue]}>
-                  -{formatCurrency(order.discount_amount)}
-                </Text>
-              </View>
-            )}
-
-            <Divider style={styles.summaryDivider} />
-
-            <View style={styles.summaryRow}>
-              <Text style={styles.finalLabel}>实收金额</Text>
-              <Text style={styles.finalValue}>
-                {formatCurrency(order.final_amount)}
+              <Text style={styles.summaryLabel}>优惠金额</Text>
+              <Text style={[styles.summaryValue, styles.discountValue]}>
+                -{formatCurrency(order.discount_amount)}
               </Text>
             </View>
-          </Card.Content>
-        </Card>
+          )}
+
+          <Divider style={styles.summaryDivider} />
+
+          <View style={styles.summaryRow}>
+            <Text style={styles.finalLabel}>实收金额</Text>
+            <Text style={styles.finalValue}>
+              {formatCurrency(order.final_amount)}
+            </Text>
+          </View>
+        </View>
       </ScrollView>
     </View>
   );
@@ -287,7 +293,22 @@ export default function OrderDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: LGColors.bgBase,
+  },
+  header: {
+    backgroundColor: LGColors.bgCard,
+    borderBottomWidth: 1,
+    borderBottomColor: LGColors.borderSubtle,
+    elevation: 0,
+  },
+  headerTitle: {
+    color: LGColors.textPrimary,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  headerSubtitle: {
+    color: LGColors.textMuted,
+    fontSize: 12,
   },
   scrollView: {
     flex: 1,
@@ -304,7 +325,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     fontSize: 14,
-    color: '#999',
+    color: LGColors.textMuted,
   },
   errorContainer: {
     flex: 1,
@@ -312,28 +333,65 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
   },
-  errorIcon: {
-    fontSize: 48,
+  errorCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: LGColors.iridescentPink,
+    borderWidth: 2,
+    borderColor: LGColors.error,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 12,
   },
+  errorIconText: { fontSize: 28, color: LGColors.error, fontWeight: '900' },
   errorText: {
     fontSize: 16,
-    color: '#F44336',
+    color: LGColors.error,
     textAlign: 'center',
+    fontWeight: '600',
   },
   card: {
+    backgroundColor: LGColors.bgCard,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: LGColors.glassBorder,
+    padding: 16,
     marginBottom: 12,
+    ...LGShadows.card,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  cardAccent: {
+    width: 4,
+    height: 18,
+    borderRadius: 2,
+    marginRight: 10,
   },
   summaryCard: {
-    backgroundColor: '#E3F2FD',
+    borderColor: LGColors.glassBorder,
+  },
+  summaryHighlight: {
+    position: 'absolute',
+    top: 0,
+    left: 16,
+    right: 16,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: LGColors.glassHighlight,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 8,
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    color: LGColors.textPrimary,
   },
   divider: {
     marginBottom: 12,
+    backgroundColor: LGColors.borderSubtle,
   },
   infoRow: {
     flexDirection: 'row',
@@ -343,12 +401,12 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     fontSize: 14,
-    color: '#666',
+    color: LGColors.textMuted,
   },
   infoValue: {
     fontSize: 14,
-    color: '#333',
-    fontWeight: '500',
+    color: LGColors.textPrimary,
+    fontWeight: '600',
   },
   statusChip: {
     height: 24,
@@ -367,18 +425,31 @@ const styles = StyleSheet.create({
   },
   itemName: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#333',
+    fontWeight: '700',
+    color: LGColors.textPrimary,
     marginBottom: 2,
   },
   itemBarcode: {
     fontSize: 12,
-    color: '#999',
-    marginBottom: 2,
+    color: LGColors.textMuted,
+    marginBottom: 4,
   },
-  itemSpecs: {
-    fontSize: 12,
-    color: '#666',
+  itemChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+  },
+  itemChip: {
+    backgroundColor: LGColors.iridescentBlue,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: LGRadius.pill,
+  },
+  itemChipText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: LGColors.secondary,
+    letterSpacing: 0.5,
   },
   itemPricing: {
     alignItems: 'flex-end',
@@ -386,22 +457,23 @@ const styles = StyleSheet.create({
   },
   itemQuantity: {
     fontSize: 12,
-    color: '#1976D2',
-    fontWeight: '600',
+    color: LGColors.primary,
+    fontWeight: '700',
     marginBottom: 2,
   },
   itemPrice: {
     fontSize: 12,
-    color: '#666',
+    color: LGColors.textMuted,
     marginBottom: 2,
   },
   itemSubtotal: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
+    fontWeight: '700',
+    color: LGColors.textPrimary,
   },
   itemDivider: {
     marginVertical: 4,
+    backgroundColor: LGColors.borderSubtle,
   },
   adjustmentRow: {
     flexDirection: 'row',
@@ -416,10 +488,11 @@ const styles = StyleSheet.create({
   adjustmentTypeChip: {
     alignSelf: 'flex-start',
     marginBottom: 4,
+    borderColor: LGColors.accent,
   },
   adjustmentReason: {
     fontSize: 12,
-    color: '#666',
+    color: LGColors.textMuted,
   },
   adjustmentPricing: {
     flexDirection: 'row',
@@ -428,17 +501,17 @@ const styles = StyleSheet.create({
   },
   adjustmentOriginal: {
     fontSize: 13,
-    color: '#999',
+    color: LGColors.textMuted,
     textDecorationLine: 'line-through',
   },
   adjustmentArrow: {
     fontSize: 14,
-    color: '#999',
+    color: LGColors.textMuted,
   },
   adjustmentNew: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#4CAF50',
+    fontWeight: '700',
+    color: LGColors.success,
   },
   summaryRow: {
     flexDirection: 'row',
@@ -448,27 +521,29 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     fontSize: 14,
-    color: '#666',
+    color: LGColors.textMuted,
   },
   summaryValue: {
     fontSize: 14,
-    color: '#333',
-    fontWeight: '500',
+    color: LGColors.textPrimary,
+    fontWeight: '600',
   },
   discountValue: {
-    color: '#F44336',
+    color: LGColors.error,
   },
   summaryDivider: {
     marginVertical: 8,
+    backgroundColor: LGColors.borderSubtle,
   },
   finalLabel: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
+    fontWeight: '800',
+    color: LGColors.textPrimary,
+    letterSpacing: 0.5,
   },
   finalValue: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#1976D2',
+    fontSize: 24,
+    fontWeight: '800',
+    color: LGColors.primary,
   },
 });

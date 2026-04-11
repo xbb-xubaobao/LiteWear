@@ -27,6 +27,7 @@ import { getAllOfflineOrders, parseOfflineOrder } from '@/db/queries';
 import { getTodayDateString } from '@/utils/format';
 import OrderCard from '@/components/OrderCard';
 import type { Order } from '@/types/order';
+import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
 
 export default function OrderListScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<OrdersStackParamList>>();
@@ -51,7 +52,6 @@ export default function OrderListScreen() {
     try {
       const currentPage = reset ? 1 : page;
 
-      // Fetch online orders
       const onlineResult = await getOrders({
         start_date: startDate,
         end_date: endDate,
@@ -61,11 +61,9 @@ export default function OrderListScreen() {
 
       const onlineOrders: Order[] = onlineResult.items || [];
 
-      // Calculate total sales amount
       const onlineTotal = onlineOrders.reduce((sum, o) => sum + (o.final_amount || 0), 0);
       if (reset) setTotalSales(onlineTotal);
 
-      // Fetch offline orders from SQLite
       let offlineOrders: Order[] = [];
       if (dbReady && db) {
         const rawOffline = await getAllOfflineOrders(db);
@@ -138,7 +136,9 @@ export default function OrderListScreen() {
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
-      <Text style={styles.emptyIcon}>📋</Text>
+      <View style={styles.emptyIconCircle}>
+        <Text style={styles.emptyIconText}>*</Text>
+      </View>
       <Text style={styles.emptyText}>暂无订单</Text>
       <Text style={styles.emptySubtext}>
         {startDate === endDate ? `${startDate} 没有订单` : `${startDate} ~ ${endDate} 没有订单`}
@@ -148,7 +148,7 @@ export default function OrderListScreen() {
 
   const renderFooter = () => {
     if (loading && !refreshing) {
-      return <ActivityIndicator style={styles.footerLoader} />;
+      return <ActivityIndicator style={styles.footerLoader} color={LGColors.primary} />;
     }
     if (hasMore && orders.length > 0) {
       return (
@@ -157,6 +157,7 @@ export default function OrderListScreen() {
           onPress={handleLoadMore}
           style={styles.loadMoreBtn}
           loading={loading}
+          textColor={LGColors.secondary}
         >
           加载更多
         </Button>
@@ -167,12 +168,12 @@ export default function OrderListScreen() {
 
   return (
     <View style={styles.container}>
-      <Appbar.Header elevated>
-        <Appbar.Content title="订单列表" />
+      <Appbar.Header style={styles.header}>
+        <Appbar.Content title="订单列表" titleStyle={styles.headerTitle} />
       </Appbar.Header>
 
-      {/* Date range filter + Query button */}
       <Card mode="elevated" style={styles.filterCard}>
+        <View style={styles.filterHighlightLine} />
         <Card.Content style={styles.filterContent}>
           <View style={styles.dateRow}>
             <View style={styles.dateInputWrapper}>
@@ -190,8 +191,11 @@ export default function OrderListScreen() {
                   setTempStartDate(startDate);
                   setTempEndDate(endDate);
                   setShowDatePicker(true);
-                }} />}
+                }} color={LGColors.primary} />}
                 style={styles.dateInput}
+                outlineColor={LGColors.borderSubtle}
+                activeOutlineColor={LGColors.primary}
+                textColor={LGColors.textPrimary}
               />
             </View>
             <Text style={styles.dateSeparator}>~</Text>
@@ -210,8 +214,11 @@ export default function OrderListScreen() {
                   setTempStartDate(startDate);
                   setTempEndDate(endDate);
                   setShowDatePicker(true);
-                }} />}
+                }} color={LGColors.primary} />}
                 style={styles.dateInput}
+                outlineColor={LGColors.borderSubtle}
+                activeOutlineColor={LGColors.primary}
+                textColor={LGColors.textPrimary}
               />
             </View>
           </View>
@@ -221,26 +228,26 @@ export default function OrderListScreen() {
             icon="magnify"
             style={styles.queryBtn}
             loading={loading}
+            buttonColor={LGColors.primary}
+            textColor="#FFFFFF"
           >
             查询
           </Button>
         </Card.Content>
       </Card>
 
-      {/* Sales summary */}
       {orders.length > 0 && (
         <View style={styles.summaryRow}>
           <Text style={styles.summaryText}>共 {orders.length} 笔订单</Text>
-          <Chip mode="flat" compact style={styles.totalChip}>
+          <Chip mode="flat" compact style={styles.totalChip} textStyle={{ color: LGColors.secondary }}>
             合计 {totalSales.toFixed(2)} 元
           </Chip>
         </View>
       )}
 
-      {/* Order list */}
       {loading && orders.length === 0 ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={LGColors.primary} />
           <Text style={styles.loadingText}>加载中...</Text>
         </View>
       ) : (
@@ -257,14 +264,13 @@ export default function OrderListScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              colors={['#1976D2']}
-              tintColor="#1976D2"
+              colors={[LGColors.primary]}
+              tintColor={LGColors.primary}
             />
           }
         />
       )}
 
-      {/* Date range picker modal */}
       <Portal>
         <Modal
           visible={showDatePicker}
@@ -285,6 +291,7 @@ export default function OrderListScreen() {
                     selected={tempStartDate === dateStr}
                     onPress={() => setTempStartDate(dateStr)}
                     style={styles.modalChip}
+                    selectedColor={LGColors.primary}
                   >
                     {days === 0 ? '今天' : `${days}天前`}
                   </Chip>
@@ -305,6 +312,7 @@ export default function OrderListScreen() {
                     selected={tempEndDate === dateStr}
                     onPress={() => setTempEndDate(dateStr)}
                     style={styles.modalChip}
+                    selectedColor={LGColors.primary}
                   >
                     {days === 0 ? '今天' : days === 1 ? '昨天' : '7天前'}
                   </Chip>
@@ -314,10 +322,10 @@ export default function OrderListScreen() {
           </View>
           <Divider style={styles.modalDivider} />
           <View style={styles.modalActions}>
-            <Button mode="outlined" onPress={() => setShowDatePicker(false)} style={styles.modalBtn}>
+            <Button mode="outlined" onPress={() => setShowDatePicker(false)} style={styles.modalBtn} textColor={LGColors.textMuted}>
               取消
             </Button>
-            <Button mode="contained" onPress={handleApplyDateRange} style={styles.modalBtn}>
+            <Button mode="contained" onPress={handleApplyDateRange} style={styles.modalBtn} buttonColor={LGColors.primary} textColor="#FFFFFF">
               确定
             </Button>
           </View>
@@ -330,11 +338,33 @@ export default function OrderListScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: LGColors.bgBase,
+  },
+  header: {
+    backgroundColor: LGColors.bgCardSolid,
+    borderBottomWidth: 1,
+    borderBottomColor: LGColors.glassBorder,
+    elevation: 0,
+  },
+  headerTitle: {
+    color: LGColors.textPrimary,
+    fontWeight: '800',
+    letterSpacing: 1,
   },
   filterCard: {
     margin: 12,
     marginBottom: 0,
+    backgroundColor: LGColors.bgCardSolid,
+    borderColor: LGColors.borderSubtle,
+    borderWidth: 1,
+    borderRadius: LGRadius.lg,
+    ...LGShadows.card,
+  },
+  filterHighlightLine: {
+    height: 1,
+    backgroundColor: LGColors.glassHighlight,
+    borderTopLeftRadius: LGRadius.lg,
+    borderTopRightRadius: LGRadius.lg,
   },
   filterContent: {
     paddingVertical: 8,
@@ -348,21 +378,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   dateLabel: {
-    fontSize: 12,
-    color: '#666',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+    color: LGColors.primary,
     marginBottom: 4,
+    textTransform: 'uppercase',
   },
   dateInput: {
-    backgroundColor: '#FFF',
+    backgroundColor: LGColors.bgInput,
   },
   dateSeparator: {
     fontSize: 18,
-    color: '#999',
+    color: LGColors.textMuted,
     paddingBottom: 8,
+    fontWeight: '600',
   },
   queryBtn: {
     marginTop: 12,
-    borderRadius: 8,
+    borderRadius: LGRadius.pill,
   },
   summaryRow: {
     flexDirection: 'row',
@@ -373,10 +407,11 @@ const styles = StyleSheet.create({
   },
   summaryText: {
     fontSize: 13,
-    color: '#666',
+    color: LGColors.textMuted,
+    fontWeight: '600',
   },
   totalChip: {
-    backgroundColor: '#E3F2FD',
+    backgroundColor: LGColors.iridescentBlue,
   },
   loadingContainer: {
     flex: 1,
@@ -386,7 +421,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     fontSize: 14,
-    color: '#999',
+    color: LGColors.textMuted,
   },
   listContent: {
     paddingVertical: 8,
@@ -398,19 +433,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 60,
   },
-  emptyIcon: {
-    fontSize: 48,
+  emptyIconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: LGColors.chipPrimary,
+    borderWidth: 2,
+    borderColor: LGColors.glassBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 12,
   },
+  emptyIconText: { fontSize: 28, color: LGColors.primary, fontWeight: '900' },
   emptyText: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#666',
+    fontWeight: '700',
+    color: LGColors.textPrimary,
     marginBottom: 4,
   },
   emptySubtext: {
     fontSize: 13,
-    color: '#999',
+    color: LGColors.textMuted,
   },
   footerLoader: {
     paddingVertical: 16,
@@ -419,25 +462,31 @@ const styles = StyleSheet.create({
     marginVertical: 8,
   },
   modalContainer: {
-    backgroundColor: 'white',
+    backgroundColor: LGColors.bgCardSolid,
     padding: 20,
     margin: 20,
-    borderRadius: 12,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: LGColors.borderSubtle,
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: '800',
     marginBottom: 16,
     textAlign: 'center',
+    color: LGColors.textPrimary,
+    letterSpacing: 0.5,
   },
   modalDateSection: {
     marginBottom: 12,
   },
   modalDateLabel: {
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 1,
     marginBottom: 8,
-    color: '#333',
+    color: LGColors.secondary,
+    textTransform: 'uppercase',
   },
   modalDateButtons: {
     flexDirection: 'row',
@@ -449,6 +498,7 @@ const styles = StyleSheet.create({
   },
   modalDivider: {
     marginVertical: 12,
+    backgroundColor: LGColors.borderSubtle,
   },
   modalActions: {
     flexDirection: 'row',
@@ -457,5 +507,7 @@ const styles = StyleSheet.create({
   },
   modalBtn: {
     minWidth: 80,
+    borderRadius: LGRadius.pill,
+    borderColor: LGColors.border,
   },
 });

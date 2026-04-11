@@ -7,14 +7,10 @@ import {
   ScrollView,
 } from 'react-native';
 import {
-  Appbar,
   Text,
   TextInput,
   Button,
-  Card,
   Snackbar,
-  ActivityIndicator,
-  Icon,
 } from 'react-native-paper';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -22,6 +18,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAppConfig } from '../../config/ConfigProvider';
 import { isValidUrl, normalizeUrl } from '../../utils/barcode';
 import type { RootStackParamList } from '../../navigation/types';
+import { LGColors, LGRadius, LGTypography, LGShadows } from '@/theme/liquidGlass';
 
 type SetupNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Setup'>;
 
@@ -60,7 +57,6 @@ export default function SetupScreen() {
       setSuccessMessage('服务器配置已保存，正在进入系统...');
       setShowSuccess(true);
 
-      // Auto-navigate after short delay
       setTimeout(() => {
         navigation.reset({
           index: 0,
@@ -78,10 +74,6 @@ export default function SetupScreen() {
 
   return (
     <View style={styles.container}>
-      <Appbar.Header style={styles.header}>
-        <Appbar.Content title="系统初始化" />
-      </Appbar.Header>
-
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
@@ -90,79 +82,78 @@ export default function SetupScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Logo / Icon Area */}
-          <View style={styles.iconContainer}>
-            <Icon source="server-network" size={64} color="#1976D2" />
+          <View style={styles.heroSection}>
+            <View style={styles.logoCircle}>
+              <Text style={styles.logoEmoji}>*</Text>
+            </View>
+            <View style={styles.decorDots}>
+              <View style={[styles.dot, { backgroundColor: LGColors.primary }]} />
+              <View style={[styles.dot, { backgroundColor: LGColors.secondary }]} />
+              <View style={[styles.dot, { backgroundColor: LGColors.accent }]} />
+            </View>
+            <Text style={styles.title}>FASHION POS</Text>
+            <Text style={styles.subtitle}>服装入库销售管理系统</Text>
+            <Text style={styles.subtitleHint}>首次使用，请配置服务器地址</Text>
           </View>
 
-          {/* Title */}
-          <Text variant="headlineMedium" style={styles.title}>
-            欢迎使用服装销售系统
-          </Text>
-          <Text variant="bodyLarge" style={styles.subtitle}>
-            请先配置服务器地址
-          </Text>
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <View style={styles.cardAccent} />
+              <Text style={styles.cardTitle}>服务器配置</Text>
+            </View>
 
-          {/* Configuration Card */}
-          <Card style={styles.card} elevation={2}>
-            <Card.Content>
-              <Text variant="titleMedium" style={styles.cardTitle}>
-                服务器配置
-              </Text>
+            <TextInput
+              label="服务器地址"
+              value={serverUrl}
+              onChangeText={handleUrlChange}
+              placeholder="http://172.16.1.166:16601"
+              keyboardType="url"
+              autoCapitalize="none"
+              autoCorrect={false}
+              mode="outlined"
+              style={styles.input}
+              error={!!urlError}
+              outlineColor={LGColors.borderSubtle}
+              activeOutlineColor={LGColors.primary}
+              textColor={LGColors.textPrimary}
+              placeholderTextColor={LGColors.textMuted}
+              left={<TextInput.Icon icon="web" color={LGColors.secondary} />}
+              right={
+                serverUrl ? (
+                  <TextInput.Icon
+                    icon={isValidUrl(serverUrl) ? 'check-circle' : 'alert-circle'}
+                    color={isValidUrl(serverUrl) ? LGColors.success : LGColors.error}
+                  />
+                ) : null
+              }
+            />
 
-              <TextInput
-                label="服务器地址"
-                value={serverUrl}
-                onChangeText={handleUrlChange}
-                placeholder="http://172.16.1.166:16601"
-                keyboardType="url"
-                autoCapitalize="none"
-                autoCorrect={false}
-                mode="outlined"
-                style={styles.input}
-                error={!!urlError}
-                left={<TextInput.Icon icon="web" />}
-                right={
-                  serverUrl ? (
-                    <TextInput.Icon
-                      icon={isValidUrl(serverUrl) ? 'check-circle' : 'alert-circle'}
-                      color={isValidUrl(serverUrl) ? '#4CAF50' : '#F44336'}
-                    />
-                  ) : null
-                }
-              />
+            {urlError ? (
+              <Text style={styles.errorText}>{urlError}</Text>
+            ) : null}
 
-              {urlError ? (
-                <Text variant="bodySmall" style={styles.errorText}>
-                  {urlError}
-                </Text>
-              ) : null}
+            <Button
+              mode="contained"
+              onPress={handleSave}
+              disabled={!isFormValid}
+              style={styles.saveButton}
+              contentStyle={styles.saveButtonContent}
+              loading={isSaving}
+              icon="content-save"
+              buttonColor={LGColors.primary}
+              textColor="#FFFFFF"
+            >
+              {isSaving ? '保存中...' : '保存并继续'}
+            </Button>
+          </View>
 
-              <Button
-                mode="contained"
-                onPress={handleSave}
-                disabled={!isFormValid}
-                style={styles.saveButton}
-                contentStyle={styles.saveButtonContent}
-                loading={isSaving}
-                icon="content-save"
-              >
-                {isSaving ? '保存中...' : '保存并继续'}
-              </Button>
-            </Card.Content>
-          </Card>
-
-          {/* Help Text */}
-          <Text variant="bodySmall" style={styles.helpText}>
+          <Text style={styles.helpText}>
             提示：请输入后端服务器的完整地址，包含协议和端口号。
           </Text>
-          <Text variant="bodySmall" style={styles.helpText}>
-            示例：http://172.16.1.166:16601
-          </Text>
+          <Text style={styles.helpText}>示例：http://172.16.1.166:16601</Text>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Success Snackbar */}
       <Snackbar
         visible={showSuccess}
         onDismiss={() => setShowSuccess(false)}
@@ -178,11 +169,7 @@ export default function SetupScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
-  },
-  header: {
-    elevation: 0,
-    backgroundColor: '#1976D2',
+    backgroundColor: LGColors.bgBase,
   },
   keyboardView: {
     flex: 1,
@@ -192,49 +179,103 @@ const styles = StyleSheet.create({
     padding: 24,
     justifyContent: 'center',
   },
-  iconContainer: {
+  heroSection: {
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 32,
+  },
+  logoCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: LGColors.iridescentPurple,
+    borderWidth: 2,
+    borderColor: LGColors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  logoEmoji: {
+    fontSize: 36,
+    color: LGColors.primary,
+    fontWeight: '900',
+  },
+  decorDots: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   title: {
-    textAlign: 'center',
-    fontWeight: 'bold',
-    color: '#212121',
+    fontSize: 32,
+    fontWeight: '900',
+    letterSpacing: 4,
+    color: LGColors.textPrimary,
     marginBottom: 8,
   },
   subtitle: {
-    textAlign: 'center',
-    color: '#757575',
-    marginBottom: 32,
+    fontSize: 16,
+    fontWeight: '600',
+    color: LGColors.textSecondary,
+    letterSpacing: 2,
+    marginBottom: 4,
+  },
+  subtitleHint: {
+    fontSize: 13,
+    color: LGColors.textMuted,
   },
   card: {
+    backgroundColor: LGColors.bgCard,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: LGColors.glassBorder,
+    padding: 20,
     marginBottom: 24,
+    ...LGShadows.card,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  cardAccent: {
+    width: 4,
+    height: 20,
+    borderRadius: 2,
+    backgroundColor: LGColors.primary,
+    marginRight: 10,
   },
   cardTitle: {
-    marginBottom: 16,
-    fontWeight: '600',
+    ...LGTypography.headerSmall,
+    fontWeight: '700',
   },
   input: {
     marginBottom: 8,
+    backgroundColor: LGColors.bgInput,
   },
   errorText: {
-    color: '#F44336',
+    color: LGColors.error,
     marginBottom: 12,
     marginLeft: 4,
+    fontSize: 12,
   },
   saveButton: {
-    marginTop: 8,
-    borderRadius: 8,
+    marginTop: 12,
+    borderRadius: LGRadius.pill,
   },
   saveButtonContent: {
     paddingVertical: 6,
   },
   helpText: {
     textAlign: 'center',
-    color: '#9E9E9E',
+    color: LGColors.textMuted,
     marginTop: 4,
+    fontSize: 12,
   },
   snackbar: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: LGColors.success,
   },
 });

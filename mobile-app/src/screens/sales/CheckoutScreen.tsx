@@ -4,8 +4,6 @@ import {
   Appbar,
   Text,
   Button,
-  Card,
-  Divider,
   Portal,
   Snackbar,
   ActivityIndicator,
@@ -22,6 +20,7 @@ import { getOperatorName } from '@/config/storage';
 import { formatCurrency } from '@/utils/format';
 import CartItemCard from '@/components/CartItemCard';
 import PriceAdjustModal from '@/components/PriceAdjustModal';
+import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
 
 type SalesStackParamList = {
   SalesHome: undefined;
@@ -53,27 +52,20 @@ export default function CheckoutScreen() {
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
-  const handleGoBack = () => {
-    navigation.goBack();
-  };
+  const handleGoBack = () => { navigation.goBack(); };
 
   const handleRemoveItem = useCallback(
-    (productId: number) => {
-      removeItem(productId);
-    },
+    (productId: number) => { removeItem(productId); },
     [removeItem]
   );
 
   const handleQuantityChange = useCallback(
-    (productId: number, quantity: number) => {
-      updateQuantity(productId, quantity);
-    },
+    (productId: number, quantity: number) => { updateQuantity(productId, quantity); },
     [updateQuantity]
   );
 
   const handleSubmitOrder = useCallback(async () => {
     if (isEmpty) return;
-
     setShowConfirmDialog(false);
     setIsSubmitting(true);
 
@@ -82,7 +74,6 @@ export default function CheckoutScreen() {
       const orderItems = getItemsForSubmission();
 
       if (isConnected) {
-        // Online: submit to server
         await createOrder({
           items: orderItems.map((item) => ({
             product_id: item.product_id,
@@ -96,22 +87,17 @@ export default function CheckoutScreen() {
           final_amount: finalAmount,
           created_by: operatorName,
         });
-
         clearCart();
         setSnackbarMessage('订单提交成功！');
         setSnackbarVisible(true);
-        setTimeout(() => {
-          navigation.goBack();
-        }, 1500);
+        setTimeout(() => { navigation.goBack(); }, 1500);
       } else {
-        // Offline: save to SQLite
         if (!db || !dbReady) {
           setSnackbarMessage('数据库未就绪，无法保存订单');
           setSnackbarVisible(true);
           setIsSubmitting(false);
           return;
         }
-
         await insertOfflineOrder(db, {
           items: orderItems.map((item) => ({
             product_id: item.product_id,
@@ -125,34 +111,19 @@ export default function CheckoutScreen() {
           final_amount: finalAmount,
           created_by: operatorName,
         });
-
         clearCart();
         setSnackbarMessage('已保存到本地，待网络恢复后同步');
         setSnackbarVisible(true);
-        setTimeout(() => {
-          navigation.goBack();
-        }, 1500);
+        setTimeout(() => { navigation.goBack(); }, 1500);
       }
     } catch (error: any) {
-      const message =
-        error?.response?.data?.message || error?.message || '订单提交失败';
+      const message = error?.response?.data?.message || error?.message || '订单提交失败';
       setSnackbarMessage(message);
       setSnackbarVisible(true);
     } finally {
       setIsSubmitting(false);
     }
-  }, [
-    isEmpty,
-    isConnected,
-    db,
-    dbReady,
-    getItemsForSubmission,
-    totalAmount,
-    discountAmount,
-    finalAmount,
-    clearCart,
-    navigation,
-  ]);
+  }, [isEmpty, isConnected, db, dbReady, getItemsForSubmission, totalAmount, discountAmount, finalAmount, clearCart, navigation]);
 
   const handleConfirmSubmit = () => {
     if (isEmpty) return;
@@ -163,29 +134,26 @@ export default function CheckoutScreen() {
     navigation.navigate('SalesScan');
   };
 
-  // Empty cart state
   if (isEmpty) {
     return (
       <View style={styles.container}>
-        <Appbar.Header>
-          <Appbar.BackAction onPress={handleGoBack} />
-          <Appbar.Content title="结算" />
+        <Appbar.Header style={styles.header}>
+          <Appbar.BackAction onPress={handleGoBack} color={LGColors.textPrimary} />
+          <Appbar.Content title="结算" titleStyle={styles.headerTitle} />
         </Appbar.Header>
         <View style={styles.emptyContainer}>
-          <Text variant="headlineMedium" style={styles.emptyIcon}>
-            🛒
-          </Text>
-          <Text variant="titleLarge" style={styles.emptyTitle}>
-            购物车为空
-          </Text>
-          <Text variant="bodyMedium" style={styles.emptyText}>
-            请先扫码添加商品
-          </Text>
+          <View style={styles.emptyIconCircle}>
+            <Text style={styles.emptyIconText}>+</Text>
+          </View>
+          <Text style={styles.emptyTitle}>购物车为空</Text>
+          <Text style={styles.emptyText}>请先扫码添加商品</Text>
           <Button
             mode="contained"
             onPress={handleNavigateToScan}
             style={styles.emptyButton}
             icon="barcode-scan"
+            buttonColor={LGColors.primary}
+            textColor="#FFFFFF"
           >
             去扫码
           </Button>
@@ -196,65 +164,47 @@ export default function CheckoutScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <Appbar.Header>
-        <Appbar.BackAction onPress={handleGoBack} />
-        <Appbar.Content title={`结算 (${items.length}件)`} />
+      <Appbar.Header style={styles.header}>
+        <Appbar.BackAction onPress={handleGoBack} color={LGColors.textPrimary} />
+        <Appbar.Content title={`结算 (${items.length}件)`} titleStyle={styles.headerTitle} />
       </Appbar.Header>
 
-      {/* Cart Items List */}
       <FlatList
         data={items}
         keyExtractor={(item) => item.product_id.toString()}
         renderItem={({ item }) => (
-          <CartItemCard
-            item={item}
-            onRemove={handleRemoveItem}
-            onQuantityChange={handleQuantityChange}
-          />
+          <CartItemCard item={item} onRemove={handleRemoveItem} onQuantityChange={handleQuantityChange} />
         )}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       />
 
-      {/* Bottom Summary Card */}
-      <Card style={styles.summaryCard} elevation={4}>
-        <Card.Content>
+      <View style={styles.summaryCard}>
+        <View style={styles.summaryCardHighlight} />
+        <View style={styles.summaryContent}>
           <View style={styles.summaryRow}>
-            <Text variant="bodyMedium" style={styles.summaryLabel}>
-              商品合计
-            </Text>
-            <Text variant="bodyMedium" style={styles.summaryValue}>
-              {formatCurrency(totalAmount)}
-            </Text>
+            <Text style={styles.summaryLabel}>商品合计</Text>
+            <Text style={styles.summaryValue}>{formatCurrency(totalAmount)}</Text>
           </View>
           {discountAmount > 0 && (
             <View style={styles.summaryRow}>
-              <Text variant="bodyMedium" style={styles.summaryLabel}>
-                优惠金额
-              </Text>
-              <Text variant="bodyMedium" style={styles.discountValue}>
-                -{formatCurrency(discountAmount)}
-              </Text>
+              <Text style={styles.summaryLabel}>优惠金额</Text>
+              <Text style={styles.discountValue}>-{formatCurrency(discountAmount)}</Text>
             </View>
           )}
-          <Divider style={styles.divider} />
+          <View style={styles.divider} />
           <View style={styles.summaryRow}>
-            <Text variant="titleMedium" style={styles.finalLabel}>
-              实收金额
-            </Text>
-            <Text variant="titleLarge" style={styles.finalValue}>
-              {formatCurrency(finalAmount)}
-            </Text>
+            <Text style={styles.finalLabel}>实收金额</Text>
+            <Text style={styles.finalValue}>{formatCurrency(finalAmount)}</Text>
           </View>
 
-          {/* Action Buttons */}
           <View style={styles.actionButtons}>
             <Button
               mode="outlined"
               onPress={() => setShowPriceModal(true)}
               style={styles.priceAdjustButton}
               icon="tag"
+              textColor={LGColors.primary}
             >
               价格调整
             </Button>
@@ -265,56 +215,38 @@ export default function CheckoutScreen() {
               icon="check-circle"
               loading={isSubmitting}
               disabled={isSubmitting}
+              buttonColor={LGColors.primary}
+              textColor="#FFFFFF"
             >
               提交订单
             </Button>
           </View>
-        </Card.Content>
-      </Card>
+        </View>
+      </View>
 
-      {/* Price Adjustment Modal */}
-      <PriceAdjustModal
-        visible={showPriceModal}
-        onDismiss={() => setShowPriceModal(false)}
-      />
+      <PriceAdjustModal visible={showPriceModal} onDismiss={() => setShowPriceModal(false)} />
 
-      {/* Confirm Dialog */}
       <Portal>
-        <Dialog visible={showConfirmDialog} onDismiss={() => setShowConfirmDialog(false)}>
-          <Dialog.Title>确认提交订单</Dialog.Title>
+        <Dialog visible={showConfirmDialog} onDismiss={() => setShowConfirmDialog(false)} style={styles.dialog}>
+          <Dialog.Title style={styles.dialogTitle}>确认提交订单</Dialog.Title>
           <Dialog.Content>
-            <Text variant="bodyMedium">
-              商品合计: {formatCurrency(totalAmount)}
-            </Text>
+            <Text style={styles.dialogText}>商品合计: {formatCurrency(totalAmount)}</Text>
             {discountAmount > 0 && (
-              <Text variant="bodyMedium">
-                优惠金额: -{formatCurrency(discountAmount)}
-              </Text>
+              <Text style={styles.dialogText}>优惠金额: -{formatCurrency(discountAmount)}</Text>
             )}
-            <Text variant="titleMedium" style={styles.dialogFinalAmount}>
-              实收金额: {formatCurrency(finalAmount)}
-            </Text>
+            <Text style={styles.dialogFinal}>实收金额: {formatCurrency(finalAmount)}</Text>
             {!isConnected && (
-              <Text variant="bodySmall" style={styles.offlineWarning}>
-                ⚠️ 当前为离线模式，订单将保存到本地
-              </Text>
+              <Text style={styles.offlineWarning}>当前为离线模式，订单将保存到本地</Text>
             )}
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setShowConfirmDialog(false)}>取消</Button>
-            <Button mode="contained" onPress={handleSubmitOrder}>
-              确认
-            </Button>
+            <Button onPress={() => setShowConfirmDialog(false)} textColor={LGColors.textMuted}>取消</Button>
+            <Button mode="contained" onPress={handleSubmitOrder} buttonColor={LGColors.primary} textColor="#FFFFFF">确认</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
 
-      {/* Snackbar */}
-      <Snackbar
-        visible={snackbarVisible}
-        onDismiss={() => setSnackbarVisible(false)}
-        duration={3000}
-      >
+      <Snackbar visible={snackbarVisible} onDismiss={() => setSnackbarVisible(false)} duration={3000}>
         {snackbarMessage}
       </Snackbar>
     </View>
@@ -322,88 +254,55 @@ export default function CheckoutScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
+  container: { flex: 1, backgroundColor: LGColors.bgBase },
+  header: {
+    backgroundColor: LGColors.bgCardSolid,
+    borderBottomWidth: 1,
+    borderBottomColor: LGColors.borderSubtle,
+    elevation: 0,
   },
-  listContent: {
-    paddingBottom: 200,
+  headerTitle: { color: LGColors.textPrimary, fontWeight: '800', letterSpacing: -0.3 },
+  listContent: { paddingBottom: 220 },
+  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  emptyIconCircle: {
+    width: 80, height: 80, borderRadius: 40,
+    backgroundColor: LGColors.iridescentPurple,
+    borderWidth: 2, borderColor: LGColors.primaryLight,
+    alignItems: 'center', justifyContent: 'center', marginBottom: 16,
   },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  emptyIcon: {
-    marginBottom: 16,
-  },
-  emptyTitle: {
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  emptyText: {
-    color: '#6b7280',
-    marginBottom: 24,
-  },
-  emptyButton: {
-    borderRadius: 8,
-  },
+  emptyIconText: { fontSize: 32, color: LGColors.primary, fontWeight: '900' },
+  emptyTitle: { fontWeight: '800', fontSize: 22, color: LGColors.textPrimary, marginBottom: 8, letterSpacing: -0.3 },
+  emptyText: { color: LGColors.textMuted, marginBottom: 24, fontSize: 14 },
+  emptyButton: { borderRadius: LGRadius.pill },
   summaryCard: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingBottom: 16,
+    position: 'absolute', bottom: 0, left: 0, right: 0,
+    borderTopLeftRadius: 28, borderTopRightRadius: 28,
+    backgroundColor: LGColors.bgCard,
+    borderWidth: 1, borderBottomWidth: 0,
+    borderColor: LGColors.glassBorder,
+    paddingBottom: 16, ...LGShadows.card, overflow: 'hidden',
   },
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 4,
+  summaryCardHighlight: {
+    position: 'absolute', top: 0, left: 0, right: 0,
+    height: 1, backgroundColor: LGColors.glassHighlight,
   },
-  summaryLabel: {
-    color: '#6b7280',
-  },
-  summaryValue: {
-    fontWeight: '500',
-  },
-  discountValue: {
-    fontWeight: '500',
-    color: '#22c55e',
-  },
-  divider: {
-    marginVertical: 8,
-  },
-  finalLabel: {
-    fontWeight: '700',
-  },
-  finalValue: {
-    fontWeight: '700',
-    color: '#2563eb',
-  },
-  actionButtons: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 12,
-  },
+  summaryContent: { padding: 16, paddingTop: 12 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
+  summaryLabel: { color: LGColors.textMuted, fontSize: 14 },
+  summaryValue: { fontWeight: '600', color: LGColors.textPrimary, fontSize: 14 },
+  discountValue: { fontWeight: '600', color: LGColors.success, fontSize: 14 },
+  divider: { marginVertical: 8, height: 1, backgroundColor: LGColors.borderSubtle },
+  finalLabel: { fontWeight: '800', color: LGColors.textPrimary, fontSize: 16, letterSpacing: -0.2 },
+  finalValue: { fontWeight: '800', color: LGColors.primary, fontSize: 26, letterSpacing: -0.5 },
+  actionButtons: { flexDirection: 'row', gap: 12, marginTop: 12 },
   priceAdjustButton: {
-    flex: 1,
-    borderRadius: 8,
+    flex: 1, borderRadius: LGRadius.pill,
+    borderColor: LGColors.primary, borderWidth: 1.5,
   },
-  submitButton: {
-    flex: 1,
-    borderRadius: 8,
-  },
-  dialogFinalAmount: {
-    marginTop: 8,
-    fontWeight: '700',
-    color: '#2563eb',
-  },
-  offlineWarning: {
-    color: '#f59e0b',
-    marginTop: 8,
-  },
+  submitButton: { flex: 1, borderRadius: LGRadius.pill },
+  dialog: { backgroundColor: LGColors.bgCardSolid, borderRadius: LGRadius.lg },
+  dialogTitle: { color: LGColors.textPrimary },
+  dialogText: { color: LGColors.textSecondary, fontSize: 14, marginBottom: 4 },
+  dialogFinal: { marginTop: 8, fontWeight: '800', color: LGColors.primary, fontSize: 18 },
+  offlineWarning: { color: LGColors.warning, marginTop: 8, fontSize: 13 },
 });

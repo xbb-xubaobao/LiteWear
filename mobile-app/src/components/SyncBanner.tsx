@@ -4,6 +4,7 @@ import { Text, IconButton, Badge } from 'react-native-paper';
 import * as SQLite from 'expo-sqlite';
 import { getPendingSyncCount } from '@/db/queries';
 import { syncOfflineOrders } from '@/sync/engine';
+import { LGColors, LGRadius } from '@/theme/liquidGlass';
 
 type BannerState = 'hidden' | 'pending' | 'syncing' | 'success' | 'error';
 
@@ -29,7 +30,6 @@ export default function SyncBanner({ db, onSyncComplete }: SyncBannerProps) {
     }
   }, [db, state]);
 
-  // Initial count check
   useEffect(() => {
     refreshCount();
   }, [refreshCount]);
@@ -48,7 +48,6 @@ export default function SyncBanner({ db, onSyncComplete }: SyncBannerProps) {
         setState('success');
         onSyncComplete?.(result);
 
-        // Auto-hide after success
         setTimeout(() => {
           setState('hidden');
           refreshCount();
@@ -66,7 +65,6 @@ export default function SyncBanner({ db, onSyncComplete }: SyncBannerProps) {
     }
   }, [db, state, onSyncComplete, refreshCount]);
 
-  // Don't render if hidden
   if (state === 'hidden') {
     return null;
   }
@@ -74,23 +72,21 @@ export default function SyncBanner({ db, onSyncComplete }: SyncBannerProps) {
   return (
     <View style={[styles.container, getBackgroundColor(state)]}>
       <View style={styles.content}>
-        {/* Icon */}
         <View style={styles.iconContainer}>
           {state === 'syncing' && (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={LGColors.textPrimary} />
           )}
           {state === 'success' && (
-            <IconButton icon="check-circle" size={20} iconColor="#fff" style={styles.icon} />
+            <IconButton icon="check-circle" size={18} iconColor={LGColors.textPrimary} style={styles.icon} />
           )}
           {state === 'error' && (
-            <IconButton icon="alert-circle" size={20} iconColor="#fff" style={styles.icon} />
+            <IconButton icon="alert-circle" size={18} iconColor={LGColors.textPrimary} style={styles.icon} />
           )}
           {state === 'pending' && (
-            <IconButton icon="sync" size={20} iconColor="#fff" style={styles.icon} />
+            <IconButton icon="sync" size={18} iconColor={LGColors.textPrimary} style={styles.icon} />
           )}
         </View>
 
-        {/* Text */}
         <View style={styles.textContainer}>
           {state === 'pending' && (
             <Text style={styles.text}>
@@ -108,7 +104,6 @@ export default function SyncBanner({ db, onSyncComplete }: SyncBannerProps) {
           )}
         </View>
 
-        {/* Action */}
         {state === 'pending' && (
           <TouchableOpacity style={styles.syncButton} onPress={handleSync} activeOpacity={0.7}>
             <Text style={styles.syncButtonText}>立即同步</Text>
@@ -121,9 +116,8 @@ export default function SyncBanner({ db, onSyncComplete }: SyncBannerProps) {
         )}
       </View>
 
-      {/* Pending count badge */}
       {state === 'pending' && pendingCount > 0 && (
-        <Badge style={styles.badge} size={20}>
+        <Badge style={styles.badge} size={18}>
           {pendingCount > 99 ? '99+' : pendingCount}
         </Badge>
       )}
@@ -134,15 +128,15 @@ export default function SyncBanner({ db, onSyncComplete }: SyncBannerProps) {
 function getBackgroundColor(state: BannerState): object {
   switch (state) {
     case 'pending':
-      return { backgroundColor: '#FF9800' };
+      return { backgroundColor: LGColors.warning };
     case 'syncing':
-      return { backgroundColor: '#2196F3' };
+      return { backgroundColor: LGColors.secondary };
     case 'success':
-      return { backgroundColor: '#4CAF50' };
+      return { backgroundColor: LGColors.success };
     case 'error':
-      return { backgroundColor: '#F44336' };
+      return { backgroundColor: LGColors.error };
     default:
-      return { backgroundColor: '#FF9800' };
+      return { backgroundColor: LGColors.warning };
   }
 }
 
@@ -154,6 +148,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     minHeight: 44,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0,0,0,0.06)',
   },
   content: {
     flex: 1,
@@ -171,26 +167,28 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   text: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '500',
+    color: LGColors.textPrimary,
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
   syncButton: {
     paddingHorizontal: 16,
-    paddingVertical: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 16,
+    paddingVertical: 5,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    borderRadius: LGRadius.pill,
     marginLeft: 8,
   },
   syncButtonText: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '600',
+    color: LGColors.textPrimary,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   badge: {
     position: 'absolute',
     top: -4,
     right: -4,
-    backgroundColor: '#fff',
+    backgroundColor: LGColors.primary,
   },
 });

@@ -1,9 +1,11 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Card, Text, IconButton, Button } from 'react-native-paper';
+import { Card, Text, IconButton } from 'react-native-paper';
 import { useCartStore } from '@/hooks/useCartStore';
 import { formatCurrency } from '@/utils/format';
 import type { CartItem as CartItemType } from '@/hooks/useCartStore';
+import TouchableGlass from '@/components/TouchableGlass';
+import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
 
 interface CartItemCardProps {
   item: CartItemType;
@@ -23,21 +25,17 @@ export default function CartItemCard({ item, onRemove, onQuantityChange }: CartI
   };
 
   return (
-    <Card style={styles.card} elevation={1}>
-      <Card.Content style={styles.content}>
+    <TouchableGlass onPress={() => {}} style={styles.cardOuter}>
+      <View style={styles.card}>
         <View style={styles.header}>
           <View style={styles.titleContainer}>
-            <Text variant="titleMedium" style={styles.name}>
-              {item.name}
-            </Text>
-            <Text variant="bodySmall" style={styles.styleNo}>
-              款号: {item.style_no}
-            </Text>
+            <Text style={styles.name}>{item.name}</Text>
+            <Text style={styles.styleNo}>{item.style_no}</Text>
           </View>
           <IconButton
             icon="delete-outline"
-            size={20}
-            iconColor="#ef4444"
+            size={18}
+            iconColor={LGColors.error}
             onPress={() => onRemove(item.product_id)}
             style={styles.deleteButton}
           />
@@ -45,97 +43,94 @@ export default function CartItemCard({ item, onRemove, onQuantityChange }: CartI
 
         <View style={styles.specs}>
           {item.color ? (
-            <View style={styles.specBadge}>
-              <Text variant="labelSmall" style={styles.specText}>
-                {item.color}
-              </Text>
+            <View style={[styles.specBadge, { backgroundColor: LGColors.iridescentPink }]}>
+              <Text style={[styles.specText, { color: LGColors.accentDark }]}>{item.color}</Text>
             </View>
           ) : null}
           {item.size ? (
-            <View style={styles.specBadge}>
-              <Text variant="labelSmall" style={styles.specText}>
-                {item.size}
-              </Text>
+            <View style={[styles.specBadge, { backgroundColor: LGColors.iridescentGreen }]}>
+              <Text style={[styles.specText, { color: LGColors.success }]}>{item.size}</Text>
             </View>
           ) : null}
-          <Text variant="bodySmall" style={styles.unitPrice}>
-            单价: {formatCurrency(item.unit_price)}
-          </Text>
+          <Text style={styles.unitPrice}>{formatCurrency(item.unit_price)}</Text>
         </View>
 
         <View style={styles.footer}>
           <View style={styles.quantityControl}>
-            <IconButton
-              icon="minus"
-              size={18}
-              onPress={handleDecrease}
-              disabled={item.quantity <= 1}
-              style={styles.quantityButton}
-            />
-            <Text variant="titleMedium" style={styles.quantityText}>
-              {item.quantity}
-            </Text>
-            <IconButton
-              icon="plus"
-              size={18}
-              onPress={handleIncrease}
-              style={styles.quantityButton}
-            />
+            <TouchableGlass onPress={handleDecrease} style={styles.quantityButtonGlass}>
+              <IconButton
+                icon="minus"
+                size={14}
+                disabled={item.quantity <= 1}
+                iconColor={LGColors.textPrimary}
+                style={{ margin: 0, padding: 0 }}
+              />
+            </TouchableGlass>
+            <View style={styles.quantityBadge}>
+              <Text style={styles.quantityText}>{item.quantity}</Text>
+            </View>
+            <TouchableGlass onPress={handleIncrease} style={styles.quantityButtonGlass}>
+              <IconButton
+                icon="plus"
+                size={14}
+                iconColor={LGColors.textPrimary}
+                style={{ margin: 0, padding: 0 }}
+              />
+            </TouchableGlass>
           </View>
-          <Text variant="titleMedium" style={styles.subtotal}>
-            小计: {formatCurrency(item.subtotal)}
-          </Text>
+          <Text style={styles.subtotal}>{formatCurrency(item.subtotal)}</Text>
         </View>
-      </Card.Content>
-    </Card>
+      </View>
+    </TouchableGlass>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  cardOuter: {
     marginHorizontal: 16,
     marginVertical: 4,
+    backgroundColor: LGColors.bgCard,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: LGColors.glassBorder,
+    ...LGShadows.card,
+    overflow: 'hidden',
   },
-  content: {
-    paddingVertical: 8,
+  card: {
+    padding: 14,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
   },
-  titleContainer: {
-    flex: 1,
-    marginRight: 8,
-  },
+  titleContainer: { flex: 1, marginRight: 8 },
   name: {
-    fontWeight: '600',
+    fontWeight: '700', fontSize: 16,
+    color: LGColors.textPrimary, letterSpacing: -0.2,
   },
-  styleNo: {
-    color: '#6b7280',
-    marginTop: 2,
-  },
-  deleteButton: {
-    margin: 0,
-  },
+  styleNo: { color: LGColors.textMuted, marginTop: 2, fontSize: 12 },
+  deleteButton: { margin: -4 },
   specs: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    marginTop: 6,
+    marginTop: 8,
     gap: 6,
   },
   specBadge: {
-    backgroundColor: '#f3f4f6',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: LGRadius.pill,
   },
   specText: {
-    color: '#4b5563',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.4,
   },
   unitPrice: {
-    color: '#6b7280',
+    color: LGColors.textMuted,
+    fontSize: 13,
     marginLeft: 4,
   },
   footer: {
@@ -147,22 +142,28 @@ const styles = StyleSheet.create({
   quantityControl: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
-  quantityButton: {
-    borderRadius: 6,
+  quantityButtonGlass: {
+    borderRadius: 10,
+    backgroundColor: LGColors.bgInput,
   },
-  quantityButtonLabel: {
-    fontSize: 14,
-    marginHorizontal: 0,
+  quantityBadge: {
+    backgroundColor: LGColors.iridescentPurple,
+    borderRadius: LGRadius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    minWidth: 34,
+    alignItems: 'center',
   },
   quantityText: {
-    fontWeight: '600',
-    minWidth: 24,
-    textAlign: 'center',
+    fontWeight: '800', fontSize: 14,
+    color: LGColors.primary,
   },
   subtotal: {
-    fontWeight: '700',
-    color: '#2563eb',
+    fontWeight: '800',
+    color: LGColors.primary,
+    fontSize: 18,
+    letterSpacing: -0.3,
   },
 });

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { PaperProvider, MD3LightTheme, ActivityIndicator, Text, Portal } from 'react-native-paper';
+import { PaperProvider, ActivityIndicator, Text } from 'react-native-paper';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 
@@ -8,22 +8,12 @@ import { ConfigProvider } from './src/config/ConfigProvider';
 import { DatabaseProvider, useDatabase } from './src/db/provider';
 import { startSyncManager } from './src/sync/manager';
 import AppNavigator from './src/navigation/AppNavigator';
+import { LGTheme, LGColors } from './src/theme/liquidGlass';
 
-const theme = {
-  ...MD3LightTheme,
-  colors: {
-    ...MD3LightTheme.colors,
-    primary: '#1976D2',
-    accent: '#FF9800',
-  },
-};
-
-// Inner app component that has access to database context
 function AppContent() {
   const { db, isReady, error } = useDatabase();
   const [syncManagerStarted, setSyncManagerStarted] = useState(false);
 
-  // Start sync manager when database is ready
   useEffect(() => {
     if (db && isReady && !syncManagerStarted) {
       const cleanup = startSyncManager(db);
@@ -35,11 +25,11 @@ function AppContent() {
   if (error) {
     return (
       <SafeAreaProvider>
-        <PaperProvider theme={theme}>
-          <StatusBar style="auto" />
-          <GestureHandlerRootView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-            <Text variant="headlineMedium" style={{ color: 'red', marginBottom: 10 }}>数据库初始化失败</Text>
-            <Text variant="bodyMedium" style={{ textAlign: 'center' }}>{error}</Text>
+        <PaperProvider theme={LGTheme}>
+          <StatusBar style="dark" />
+          <GestureHandlerRootView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: LGColors.bgBase }}>
+            <Text variant="headlineMedium" style={{ color: LGColors.error, marginBottom: 10, fontWeight: '800' }}>数据库初始化失败</Text>
+            <Text variant="bodyMedium" style={{ textAlign: 'center', color: LGColors.textSecondary }}>{error}</Text>
           </GestureHandlerRootView>
         </PaperProvider>
       </SafeAreaProvider>
@@ -49,11 +39,11 @@ function AppContent() {
   if (!isReady) {
     return (
       <SafeAreaProvider>
-        <PaperProvider theme={theme}>
-          <StatusBar style="auto" />
-          <GestureHandlerRootView style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-            <ActivityIndicator size="large" />
-            <Text variant="bodyMedium" style={{ marginTop: 16 }}>正在初始化...</Text>
+        <PaperProvider theme={LGTheme}>
+          <StatusBar style="dark" />
+          <GestureHandlerRootView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: LGColors.bgBase }}>
+            <ActivityIndicator size="large" color={LGColors.primary} />
+            <Text variant="bodyMedium" style={{ marginTop: 16, color: LGColors.textMuted }}>正在初始化...</Text>
           </GestureHandlerRootView>
         </PaperProvider>
       </SafeAreaProvider>
@@ -62,7 +52,7 @@ function AppContent() {
 
   return (
     <>
-      <StatusBar style="auto" />
+      <StatusBar style="dark" />
       <AppNavigator />
     </>
   );
@@ -72,7 +62,7 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <PaperProvider theme={theme}>
+        <PaperProvider theme={LGTheme}>
           <ConfigProvider>
             <DatabaseProvider>
               <AppContent />

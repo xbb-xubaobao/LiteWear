@@ -1,10 +1,12 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { View, StyleSheet } from 'react-native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { IconButton } from 'react-native-paper';
+import { IconButton, Text } from 'react-native-paper';
 
 import { useAppConfig } from '../config/ConfigProvider';
+import { LGColors, LGRadius, LGShadows } from '../theme/liquidGlass';
 import type {
   RootStackParamList,
   MainTabParamList,
@@ -12,19 +14,25 @@ import type {
   OrdersStackParamList,
 } from './types';
 
-// Sales screens
 import HomeScreen from '../screens/sales/HomeScreen';
 import ScanScreen from '../screens/sales/ScanScreen';
-
-// Order screens
 import OrderListScreen from '../screens/orders/OrderListScreen';
 import OrderDetailScreen from '../screens/orders/OrderDetailScreen';
-
-// Settings screen
 import SettingsScreen from '../screens/settings/SettingsScreen';
-
-// Setup screen
 import SetupScreen from '../screens/setup/SetupScreen';
+
+const LGNavTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: LGColors.primary,
+    background: LGColors.bgBase,
+    card: LGColors.bgCardSolid,
+    text: LGColors.textPrimary,
+    border: LGColors.border,
+    notification: LGColors.primary,
+  },
+};
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -58,24 +66,48 @@ function SettingsTabNavigator() {
   );
 }
 
+function TabIcon({ name, color, focused }: { name: string; color: string; focused: boolean }) {
+  return (
+    <View style={[styles.tabIconContainer, focused && styles.tabIconActive]}>
+      <IconButton icon={name} size={22} iconColor={color} style={styles.tabIconButton} />
+      {focused && <View style={styles.tabDot} />}
+    </View>
+  );
+}
+
 function MainTabNavigator() {
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#1976D2',
-        tabBarInactiveTintColor: '#9E9E9E',
-        tabBarLabelStyle: { fontSize: 12 },
-        tabBarStyle: { paddingBottom: 4, height: 60 },
+        tabBarActiveTintColor: LGColors.primary,
+        tabBarInactiveTintColor: LGColors.tabBarInactive,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '700',
+          letterSpacing: 0.3,
+        },
+        tabBarStyle: {
+          backgroundColor: LGColors.tabBarBg,
+          borderTopColor: LGColors.tabBarBorder,
+          borderTopWidth: 1,
+          paddingBottom: 8,
+          paddingTop: 4,
+          height: 64,
+          ...LGShadows.tab,
+        },
+        tabBarLabel: undefined,
       }}
     >
       <Tab.Screen
         name="Sales"
         component={SalesTabNavigator}
         options={{
-          tabBarLabel: '销售',
-          tabBarIcon: ({ color, size }) => (
-            <IconButton icon="cash-register" size={size} iconColor={color} />
+          tabBarLabel: ({ color, focused }) => (
+            <Text style={[styles.tabLabel, { color }, focused && styles.tabLabelActive]}>销售</Text>
+          ),
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="cash-register" color={color} focused={focused} />
           ),
         }}
       />
@@ -83,9 +115,11 @@ function MainTabNavigator() {
         name="Orders"
         component={OrdersTabNavigator}
         options={{
-          tabBarLabel: '订单',
-          tabBarIcon: ({ color, size }) => (
-            <IconButton icon="file-document-outline" size={size} iconColor={color} />
+          tabBarLabel: ({ color, focused }) => (
+            <Text style={[styles.tabLabel, { color }, focused && styles.tabLabelActive]}>订单</Text>
+          ),
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="file-document-outline" color={color} focused={focused} />
           ),
         }}
       />
@@ -93,9 +127,11 @@ function MainTabNavigator() {
         name="Settings"
         component={SettingsTabNavigator}
         options={{
-          tabBarLabel: '设置',
-          tabBarIcon: ({ color, size }) => (
-            <IconButton icon="cog" size={size} iconColor={color} />
+          tabBarLabel: ({ color, focused }) => (
+            <Text style={[styles.tabLabel, { color }, focused && styles.tabLabelActive]}>设置</Text>
+          ),
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="cog" color={color} focused={focused} />
           ),
         }}
       />
@@ -107,7 +143,7 @@ export default function AppNavigator() {
   const { isFirstLaunch } = useAppConfig();
 
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={LGNavTheme}>
       <RootStack.Navigator screenOptions={{ headerShown: false }}>
         {isFirstLaunch ? (
           <RootStack.Screen name="Setup" component={SetupScreen} />
@@ -118,3 +154,31 @@ export default function AppNavigator() {
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  tabIconContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  tabIconActive: {},
+  tabIconButton: {
+    margin: 0,
+    padding: 0,
+  },
+  tabDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: LGColors.primary,
+    marginTop: 2,
+  },
+  tabLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+  },
+  tabLabelActive: {
+    fontWeight: '800',
+  },
+});

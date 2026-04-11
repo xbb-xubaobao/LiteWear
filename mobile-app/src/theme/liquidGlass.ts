@@ -1,0 +1,313 @@
+import { MD3LightTheme } from 'react-native-paper';
+import { StyleSheet } from 'react-native';
+
+export const LGColors = {
+  primary: '#6C5CE7',
+  primaryDark: '#5A4BD1',
+  primaryLight: '#A29BFE',
+  secondary: '#00B4D8',
+  secondaryDark: '#0096B7',
+  secondaryLight: '#90E0EF',
+  accent: '#FF9ECD',
+  accentDark: '#E88AB8',
+  success: '#00C48C',
+  successLight: 'rgba(0, 196, 140, 0.12)',
+  error: '#FF6B6B',
+  errorLight: 'rgba(255, 107, 107, 0.12)',
+  warning: '#FFB347',
+  warningLight: 'rgba(255, 179, 71, 0.12)',
+  discount: '#6C5CE7',
+  bgBase: '#F0F2F8',
+  bgSurface: '#F7F8FC',
+  bgCard: 'rgba(255, 255, 255, 0.72)',
+  bgCardSolid: '#FFFFFF',
+  bgElevated: '#FFFFFF',
+  bgInput: 'rgba(108, 92, 231, 0.06)',
+  bgOverlay: 'rgba(240, 242, 248, 0.92)',
+  textPrimary: '#1A1A2E',
+  textSecondary: '#4A4A6A',
+  textMuted: '#8E8EA0',
+  textOnPrimary: '#FFFFFF',
+  textOnAccent: '#1A1A2E',
+  border: 'rgba(108, 92, 231, 0.12)',
+  borderStrong: 'rgba(108, 92, 231, 0.24)',
+  borderSubtle: 'rgba(0, 0, 0, 0.06)',
+  glassBorder: 'rgba(255, 255, 255, 0.6)',
+  glassHighlight: 'rgba(255, 255, 255, 0.9)',
+  glassShadow: 'rgba(108, 92, 231, 0.08)',
+  glassShadowStrong: 'rgba(108, 92, 231, 0.15)',
+  iridescentPink: 'rgba(255, 158, 205, 0.15)',
+  iridescentBlue: 'rgba(144, 224, 239, 0.15)',
+  iridescentPurple: 'rgba(162, 155, 254, 0.15)',
+  iridescentGreen: 'rgba(0, 196, 140, 0.12)',
+  chromeSilver: '#E8E8EE',
+  chromeHighlight: 'rgba(255, 255, 255, 0.8)',
+  jellyPink: '#FF9ECD',
+  softBlue: '#87CEEB',
+  chipPrimary: 'rgba(108, 92, 231, 0.1)',
+  chipSecondary: 'rgba(0, 180, 216, 0.1)',
+  chipAccent: 'rgba(255, 158, 205, 0.15)',
+  chipSuccess: 'rgba(0, 196, 140, 0.1)',
+  chipWarning: 'rgba(255, 179, 71, 0.15)',
+  chipError: 'rgba(255, 107, 107, 0.12)',
+  chipPurple: 'rgba(108, 92, 231, 0.1)',
+  tabBarBg: 'rgba(255, 255, 255, 0.85)',
+  tabBarActive: '#6C5CE7',
+  tabBarInactive: '#A0A0B8',
+  tabBarBorder: 'rgba(0, 0, 0, 0.04)',
+  shimmerBase: 'rgba(108, 92, 231, 0.08)',
+  shimmerHighlight: 'rgba(255, 255, 255, 0.6)',
+};
+
+export const LGTheme = {
+  ...MD3LightTheme,
+  colors: {
+    ...MD3LightTheme.colors,
+    primary: LGColors.primary,
+    onPrimary: LGColors.textOnPrimary,
+    primaryContainer: LGColors.iridescentPurple,
+    onPrimaryContainer: LGColors.primaryDark,
+    secondary: LGColors.secondary,
+    onSecondary: LGColors.textOnPrimary,
+    secondaryContainer: LGColors.iridescentBlue,
+    onSecondaryContainer: LGColors.secondaryDark,
+    tertiary: LGColors.accent,
+    onTertiary: LGColors.textOnAccent,
+    tertiaryContainer: LGColors.iridescentPink,
+    error: LGColors.error,
+    onError: LGColors.textOnPrimary,
+    errorContainer: LGColors.errorLight,
+    background: LGColors.bgBase,
+    onBackground: LGColors.textPrimary,
+    surface: LGColors.bgCardSolid,
+    onSurface: LGColors.textPrimary,
+    surfaceVariant: LGColors.bgSurface,
+    onSurfaceVariant: LGColors.textSecondary,
+    outline: LGColors.borderStrong,
+    outlineVariant: LGColors.borderSubtle,
+    inverseSurface: LGColors.textPrimary,
+    inverseOnSurface: LGColors.bgBase,
+    inversePrimary: LGColors.primaryLight,
+    shadow: LGColors.glassShadow,
+    scrim: LGColors.bgOverlay,
+    backdrop: 'rgba(240, 242, 248, 0.75)',
+  },
+  roundness: 20,
+};
+
+export const LGSpacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+};
+
+export const LGRadius = {
+  sm: 10,
+  md: 14,
+  lg: 20,
+  xl: 24,
+  xxl: 28,
+  pill: 100,
+};
+
+export const LGTypography = {
+  headerLarge: {
+    fontSize: 28,
+    fontWeight: '800' as const,
+    letterSpacing: -0.5,
+    color: LGColors.textPrimary,
+  },
+  headerMedium: {
+    fontSize: 22,
+    fontWeight: '700' as const,
+    letterSpacing: -0.3,
+    color: LGColors.textPrimary,
+  },
+  headerSmall: {
+    fontSize: 18,
+    fontWeight: '700' as const,
+    letterSpacing: -0.2,
+    color: LGColors.textPrimary,
+  },
+  bodyLarge: {
+    fontSize: 16,
+    fontWeight: '500' as const,
+    color: LGColors.textPrimary,
+  },
+  bodyMedium: {
+    fontSize: 14,
+    fontWeight: '400' as const,
+    color: LGColors.textSecondary,
+  },
+  bodySmall: {
+    fontSize: 12,
+    fontWeight: '400' as const,
+    color: LGColors.textMuted,
+  },
+  labelLarge: {
+    fontSize: 13,
+    fontWeight: '700' as const,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase' as const,
+    color: LGColors.primary,
+  },
+  labelSmall: {
+    fontSize: 11,
+    fontWeight: '600' as const,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase' as const,
+    color: LGColors.textMuted,
+  },
+  priceLarge: {
+    fontSize: 26,
+    fontWeight: '800' as const,
+    color: LGColors.primary,
+  },
+  priceMedium: {
+    fontSize: 18,
+    fontWeight: '700' as const,
+    color: LGColors.primary,
+  },
+  priceSmall: {
+    fontSize: 14,
+    fontWeight: '600' as const,
+    color: LGColors.discount,
+  },
+};
+
+export const LGShadows = {
+  card: {
+    shadowColor: LGColors.glassShadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  cardHover: {
+    shadowColor: LGColors.glassShadowStrong,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 1,
+    shadowRadius: 24,
+    elevation: 8,
+  },
+  elevated: {
+    shadowColor: LGColors.glassShadowStrong,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 1,
+    shadowRadius: 20,
+    elevation: 6,
+  },
+  subtle: {
+    shadowColor: LGColors.glassShadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  tab: {
+    shadowColor: LGColors.glassShadow,
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 1,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+};
+
+export const lgCardStyle = StyleSheet.create({
+  glass: {
+    backgroundColor: LGColors.bgCard,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: LGColors.glassBorder,
+    ...LGShadows.card,
+  },
+  solid: {
+    backgroundColor: LGColors.bgCardSolid,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: LGColors.borderSubtle,
+    ...LGShadows.card,
+  },
+  elevated: {
+    backgroundColor: LGColors.bgCardSolid,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: LGColors.border,
+    ...LGShadows.elevated,
+  },
+  iridescentPink: {
+    backgroundColor: LGColors.iridescentPink,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 158, 205, 0.25)',
+  },
+  iridescentBlue: {
+    backgroundColor: LGColors.iridescentBlue,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(144, 224, 239, 0.3)',
+  },
+  iridescentPurple: {
+    backgroundColor: LGColors.iridescentPurple,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(162, 155, 254, 0.3)',
+  },
+  iridescentGreen: {
+    backgroundColor: LGColors.iridescentGreen,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 196, 140, 0.2)',
+  },
+});
+
+export const lgButtonStyle = StyleSheet.create({
+  primary: {
+    borderRadius: LGRadius.pill,
+    backgroundColor: LGColors.primary,
+    borderWidth: 0,
+    ...LGShadows.elevated,
+  },
+  secondary: {
+    borderRadius: LGRadius.pill,
+    backgroundColor: 'transparent',
+    borderWidth: 2,
+    borderColor: LGColors.primary,
+  },
+  accent: {
+    borderRadius: LGRadius.pill,
+    backgroundColor: LGColors.accent,
+    borderWidth: 0,
+    ...LGShadows.subtle,
+  },
+  outline: {
+    borderRadius: LGRadius.pill,
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: LGColors.borderStrong,
+  },
+  glass: {
+    borderRadius: LGRadius.pill,
+    backgroundColor: LGColors.bgCard,
+    borderWidth: 1,
+    borderColor: LGColors.glassBorder,
+    ...LGShadows.subtle,
+  },
+});
+
+export const LGSpring = {
+  bouncy: { damping: 12, stiffness: 300, mass: 0.6 },
+  gentle: { damping: 20, stiffness: 150, mass: 0.8 },
+  snappy: { damping: 15, stiffness: 400, mass: 0.5 },
+  jelly: { damping: 8, stiffness: 250, mass: 0.7 },
+};
+
+export const LGPress = {
+  scaleDown: 0.96,
+  scaleUp: 1.02,
+  duration: 150,
+};

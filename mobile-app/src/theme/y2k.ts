@@ -1,0 +1,233 @@
+import { MD3DarkTheme } from 'react-native-paper';
+import { StyleSheet } from 'react-native';
+
+export const Y2KColors = {
+  primary: '#FF2D93',
+  primaryDark: '#CC1F75',
+  secondary: '#00D4FF',
+  secondaryDark: '#00A8CC',
+  accent: '#B8FF00',
+  purple: '#9D4EDD',
+  deepPurple: '#7B2CBF',
+  bgDark: '#0A0014',
+  bgMain: '#120024',
+  bgSurface: '#1A0033',
+  bgCard: 'rgba(255, 45, 147, 0.06)',
+  bgCardAlt: 'rgba(0, 212, 255, 0.06)',
+  bgElevated: '#1E0040',
+  textPrimary: '#FFFFFF',
+  textSecondary: '#E0AAFF',
+  textMuted: '#8B7FA8',
+  textDark: '#2D0050',
+  error: '#FF4D6D',
+  success: '#B8FF00',
+  warning: '#FFD600',
+  discount: '#00D4FF',
+  border: 'rgba(255, 45, 147, 0.25)',
+  borderSecondary: 'rgba(0, 212, 255, 0.25)',
+  borderAccent: 'rgba(184, 255, 0, 0.3)',
+  glowPink: 'rgba(255, 45, 147, 0.4)',
+  glowBlue: 'rgba(0, 212, 255, 0.4)',
+  overlay: 'rgba(10, 0, 20, 0.85)',
+  chipBg: 'rgba(255, 45, 147, 0.15)',
+  chipBgBlue: 'rgba(0, 212, 255, 0.15)',
+  chipBgGreen: 'rgba(184, 255, 0, 0.15)',
+  chipBgPurple: 'rgba(157, 78, 221, 0.15)',
+  inputBg: 'rgba(255, 255, 255, 0.06)',
+  tabBarBg: '#0A0014',
+  tabBarActive: '#FF2D93',
+  tabBarInactive: '#6B5B8A',
+  shimmer1: '#FF2D93',
+  shimmer2: '#00D4FF',
+  shimmer3: '#9D4EDD',
+  shimmer4: '#B8FF00',
+};
+
+export const Y2KTheme = {
+  ...MD3DarkTheme,
+  colors: {
+    ...MD3DarkTheme.colors,
+    primary: Y2KColors.primary,
+    onPrimary: Y2KColors.textPrimary,
+    primaryContainer: Y2KColors.bgElevated,
+    onPrimaryContainer: Y2KColors.textPrimary,
+    secondary: Y2KColors.secondary,
+    onSecondary: Y2KColors.textDark,
+    secondaryContainer: Y2KColors.chipBgBlue,
+    onSecondaryContainer: Y2KColors.secondary,
+    tertiary: Y2KColors.accent,
+    onTertiary: Y2KColors.textDark,
+    tertiaryContainer: Y2KColors.chipBgGreen,
+    error: Y2KColors.error,
+    onError: Y2KColors.textPrimary,
+    errorContainer: 'rgba(255, 77, 109, 0.15)',
+    background: Y2KColors.bgDark,
+    onBackground: Y2KColors.textPrimary,
+    surface: Y2KColors.bgSurface,
+    onSurface: Y2KColors.textPrimary,
+    surfaceVariant: Y2KColors.bgElevated,
+    onSurfaceVariant: Y2KColors.textSecondary,
+    outline: Y2KColors.border,
+    outlineVariant: Y2KColors.borderSecondary,
+    inverseSurface: Y2KColors.textPrimary,
+    inverseOnSurface: Y2KColors.bgDark,
+    inversePrimary: Y2KColors.primary,
+    shadow: 'rgba(0, 0, 0, 0.5)',
+    scrim: Y2KColors.overlay,
+    backdrop: 'rgba(10, 0, 20, 0.7)',
+  },
+  roundness: 16,
+};
+
+export const Y2KSpacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+};
+
+export const Y2KBorderRadius = {
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  pill: 100,
+};
+
+export const Y2KTypography = {
+  headerLarge: {
+    fontSize: 28,
+    fontWeight: '800' as const,
+    letterSpacing: 1,
+    color: Y2KColors.textPrimary,
+  },
+  headerMedium: {
+    fontSize: 22,
+    fontWeight: '700' as const,
+    letterSpacing: 0.5,
+    color: Y2KColors.textPrimary,
+  },
+  headerSmall: {
+    fontSize: 18,
+    fontWeight: '700' as const,
+    letterSpacing: 0.3,
+    color: Y2KColors.textPrimary,
+  },
+  bodyLarge: {
+    fontSize: 16,
+    fontWeight: '500' as const,
+    color: Y2KColors.textPrimary,
+  },
+  bodyMedium: {
+    fontSize: 14,
+    fontWeight: '400' as const,
+    color: Y2KColors.textSecondary,
+  },
+  bodySmall: {
+    fontSize: 12,
+    fontWeight: '400' as const,
+    color: Y2KColors.textMuted,
+  },
+  labelLarge: {
+    fontSize: 13,
+    fontWeight: '700' as const,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase' as const,
+    color: Y2KColors.primary,
+  },
+  labelSmall: {
+    fontSize: 11,
+    fontWeight: '600' as const,
+    letterSpacing: 1,
+    textTransform: 'uppercase' as const,
+    color: Y2KColors.textMuted,
+  },
+  priceLarge: {
+    fontSize: 26,
+    fontWeight: '800' as const,
+    color: Y2KColors.secondary,
+  },
+  priceMedium: {
+    fontSize: 18,
+    fontWeight: '700' as const,
+    color: Y2KColors.secondary,
+  },
+  priceSmall: {
+    fontSize: 14,
+    fontWeight: '600' as const,
+    color: Y2KColors.discount,
+  },
+};
+
+export const y2kCardStyle = StyleSheet.create({
+  base: {
+    backgroundColor: Y2KColors.bgSurface,
+    borderRadius: Y2KBorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Y2KColors.border,
+  },
+  elevated: {
+    backgroundColor: Y2KColors.bgElevated,
+    borderRadius: Y2KBorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Y2KColors.border,
+    shadowColor: Y2KColors.glowPink,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  pink: {
+    backgroundColor: Y2KColors.chipBg,
+    borderRadius: Y2KBorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Y2KColors.glowPink,
+  },
+  blue: {
+    backgroundColor: Y2KColors.chipBgBlue,
+    borderRadius: Y2KBorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Y2KColors.glowBlue,
+  },
+  green: {
+    backgroundColor: Y2KColors.chipBgGreen,
+    borderRadius: Y2KBorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Y2KColors.borderAccent,
+  },
+  purple: {
+    backgroundColor: Y2KColors.chipBgPurple,
+    borderRadius: Y2KBorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Y2KColors.deepPurple,
+  },
+});
+
+export const y2kButtonStyle = StyleSheet.create({
+  primary: {
+    borderRadius: Y2KBorderRadius.pill,
+    backgroundColor: Y2KColors.primary,
+    borderWidth: 0,
+  },
+  secondary: {
+    borderRadius: Y2KBorderRadius.pill,
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: Y2KColors.secondary,
+  },
+  accent: {
+    borderRadius: Y2KBorderRadius.pill,
+    backgroundColor: Y2KColors.accent,
+    borderWidth: 0,
+  },
+  outline: {
+    borderRadius: Y2KBorderRadius.pill,
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: Y2KColors.border,
+  },
+});

@@ -20,6 +20,7 @@ import { getPendingSyncCount } from '@/db/queries';
 import { syncOfflineOrders } from '@/sync/engine';
 import { resetApiClient } from '@/api/client';
 import { getConfigs } from '@/api/configs';
+import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
 
 const APP_VERSION = '1.0.0';
 
@@ -27,31 +28,22 @@ export default function SettingsScreen() {
   const { db } = useDatabase();
   const { refreshConfig } = useAppConfig();
 
-  // Server config
   const [serverUrl, setServerUrl] = useState('');
   const [editingServer, setEditingServer] = useState(false);
   const [serverUrlInput, setServerUrlInput] = useState('');
 
-  // Operator info
   const [operatorName, setOperatorNameState] = useState('');
   const [editingOperator, setEditingOperator] = useState(false);
   const [operatorNameInput, setOperatorNameInput] = useState('');
 
-  // Sync status
   const [pendingCount, setPendingCount] = useState(0);
   const [lastSyncTime, setLastSyncTimeState] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // System config
   const [systemName, setSystemName] = useState('服装入库销售管理系统');
-
-  // Dialogs
   const [showClearCacheDialog, setShowClearCacheDialog] = useState(false);
-
-  // Snackbar
   const [snackbar, setSnackbar] = useState({ visible: false, message: '' });
 
-  // Load all settings
   const loadSettings = useCallback(async () => {
     const [url, operator, syncTime, count] = await Promise.all([
       getApiBaseUrl(),
@@ -66,7 +58,6 @@ export default function SettingsScreen() {
     setLastSyncTimeState(syncTime);
     setPendingCount(count);
 
-    // Try to fetch system name from server config
     try {
       const configs = await getConfigs();
       const sysNameConfig = configs.find((c) => c.config_key === 'system_name');
@@ -74,7 +65,6 @@ export default function SettingsScreen() {
         setSystemName(sysNameConfig.config_value);
       }
     } catch {
-      // Use default system name
     }
   }, [db]);
 
@@ -82,24 +72,21 @@ export default function SettingsScreen() {
     loadSettings();
   }, [loadSettings]);
 
-  // Save server URL
   const handleSaveServerUrl = async () => {
     const trimmed = serverUrlInput.trim();
     if (!trimmed) {
       setSnackbar({ visible: true, message: '服务器地址不能为空' });
       return;
     }
-    // Remove trailing slash
     const normalizedUrl = trimmed.replace(/\/+$/, '');
     await setApiBaseUrl(normalizedUrl);
-    resetApiClient(); // Reset API client to use new URL
+    resetApiClient();
     await refreshConfig();
     setServerUrl(normalizedUrl);
     setEditingServer(false);
     setSnackbar({ visible: true, message: '服务器地址已保存' });
   };
 
-  // Save operator name
   const handleSaveOperatorName = async () => {
     const trimmed = operatorNameInput.trim();
     if (!trimmed) {
@@ -112,7 +99,6 @@ export default function SettingsScreen() {
     setSnackbar({ visible: true, message: '操作员名称已保存' });
   };
 
-  // Manual sync
   const handleManualSync = async () => {
     if (!db || isSyncing) return;
     if (pendingCount === 0) {
@@ -145,13 +131,11 @@ export default function SettingsScreen() {
     }
   };
 
-  // Clear cache
   const handleClearCache = async () => {
     setShowClearCacheDialog(false);
     try {
       await clearAllCache();
       setSnackbar({ visible: true, message: '缓存已清除，请重新配置' });
-      // Reload settings (will use defaults)
       loadSettings();
     } catch {
       setSnackbar({ visible: true, message: '清除缓存失败' });
@@ -160,182 +144,214 @@ export default function SettingsScreen() {
 
   return (
     <>
-      <Appbar.Header>
-        <Appbar.Content title="设置" />
+      <Appbar.Header style={styles.header}>
+        <Appbar.Content title="设置" titleStyle={styles.headerTitle} />
       </Appbar.Header>
 
       <ScrollView style={styles.container}>
-        {/* 1. Server Configuration */}
-        <List.Section>
-          <List.Subheader>服务器配置</List.Subheader>
-          {editingServer ? (
-            <View style={styles.editSection}>
-              <TextInput
-                label="服务器地址"
-                value={serverUrlInput}
-                onChangeText={setServerUrlInput}
-                mode="outlined"
-                keyboardType="url"
-                style={styles.input}
-                placeholder="http://172.16.1.166:16601"
-              />
-              <View style={styles.buttonRow}>
-                <Button
-                  mode="contained"
-                  onPress={handleSaveServerUrl}
-                  style={styles.button}
-                >
-                  保存
-                </Button>
-                <Button
-                  mode="outlined"
-                  onPress={() => {
-                    setEditingServer(false);
-                    setServerUrlInput(serverUrl);
-                  }}
-                  style={styles.button}
-                >
-                  取消
-                </Button>
-              </View>
-            </View>
-          ) : (
-            <List.Item
-              title="服务器地址"
-              description={serverUrl}
-              right={() => <List.Icon icon="pencil" />}
-              onPress={() => setEditingServer(true)}
+        <View style={styles.sectionHeader}>
+          <View style={[styles.sectionDot, { backgroundColor: LGColors.primary }]} />
+          <Text style={styles.sectionHeaderText}>服务器配置</Text>
+        </View>
+        {editingServer ? (
+          <View style={styles.editSection}>
+            <TextInput
+              label="服务器地址"
+              value={serverUrlInput}
+              onChangeText={setServerUrlInput}
+              mode="outlined"
+              keyboardType="url"
+              style={styles.input}
+              placeholder="http://172.16.1.166:16601"
+              outlineColor={LGColors.border}
+              activeOutlineColor={LGColors.primary}
+              textColor={LGColors.textPrimary}
+              placeholderTextColor={LGColors.textMuted}
             />
-          )}
-        </List.Section>
-
-        <Divider />
-
-        {/* 2. Operator Info */}
-        <List.Section>
-          <List.Subheader>操作员信息</List.Subheader>
-          {editingOperator ? (
-            <View style={styles.editSection}>
-              <TextInput
-                label="操作员名称"
-                value={operatorNameInput}
-                onChangeText={setOperatorNameInput}
+            <View style={styles.buttonRow}>
+              <Button
+                mode="contained"
+                onPress={handleSaveServerUrl}
+                style={styles.button}
+                buttonColor={LGColors.primary}
+                textColor="#FFFFFF"
+              >
+                保存
+              </Button>
+              <Button
                 mode="outlined"
-                style={styles.input}
-                placeholder="请输入操作员名称"
-              />
-              <View style={styles.buttonRow}>
-                <Button
-                  mode="contained"
-                  onPress={handleSaveOperatorName}
-                  style={styles.button}
-                >
-                  保存
-                </Button>
-                <Button
-                  mode="outlined"
-                  onPress={() => {
-                    setEditingOperator(false);
-                    setOperatorNameInput(operatorName);
-                  }}
-                  style={styles.button}
-                >
-                  取消
-                </Button>
-              </View>
+                onPress={() => {
+                  setEditingServer(false);
+                  setServerUrlInput(serverUrl);
+                }}
+                style={styles.outlineButton}
+                textColor={LGColors.textMuted}
+              >
+                取消
+              </Button>
             </View>
-          ) : (
-            <List.Item
-              title="当前操作员"
-              description={operatorName}
-              right={() => <List.Icon icon="pencil" />}
-              onPress={() => setEditingOperator(true)}
-            />
-          )}
-        </List.Section>
-
-        <Divider />
-
-        {/* 3. Data Sync */}
-        <List.Section>
-          <List.Subheader>数据同步</List.Subheader>
-          <List.Item
-            title="待同步订单"
-            description={`${pendingCount} 笔`}
-            right={() => <List.Icon icon="sync" />}
-          />
-          <List.Item
-            title="上次同步时间"
-            description={lastSyncTime ? new Date(lastSyncTime).toLocaleString('zh-CN') : '从未同步'}
-            right={() => <List.Icon icon="clock-outline" />}
-          />
-          <View style={styles.syncButtonContainer}>
-            <Button
-              mode="contained"
-              onPress={handleManualSync}
-              loading={isSyncing}
-              disabled={isSyncing || pendingCount === 0}
-              icon="sync"
-              style={styles.syncButton}
-            >
-              {isSyncing ? '同步中...' : '手动同步'}
-            </Button>
           </View>
-        </List.Section>
-
-        <Divider />
-
-        {/* 4. Cache Management */}
-        <List.Section>
-          <List.Subheader>缓存管理</List.Subheader>
+        ) : (
           <List.Item
-            title="清除缓存"
-            description="清除所有本地缓存数据（服务器地址、操作员信息等）"
-            right={() => <List.Icon icon="delete" color="#F44336" />}
-            onPress={() => setShowClearCacheDialog(true)}
+            title="服务器地址"
+            description={serverUrl}
+            descriptionStyle={{ color: LGColors.textMuted }}
+            titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
+            right={() => <List.Icon icon="pencil" color={LGColors.primary} />}
+            onPress={() => setEditingServer(true)}
+            style={styles.listItem}
           />
-        </List.Section>
+        )}
 
-        <Divider />
+        <Divider style={styles.divider} />
 
-        {/* 5. About */}
-        <List.Section>
-          <List.Subheader>关于</List.Subheader>
+        <View style={styles.sectionHeader}>
+          <View style={[styles.sectionDot, { backgroundColor: LGColors.secondary }]} />
+          <Text style={styles.sectionHeaderText}>操作员信息</Text>
+        </View>
+        {editingOperator ? (
+          <View style={styles.editSection}>
+            <TextInput
+              label="操作员名称"
+              value={operatorNameInput}
+              onChangeText={setOperatorNameInput}
+              mode="outlined"
+              style={styles.input}
+              placeholder="请输入操作员名称"
+              outlineColor={LGColors.border}
+              activeOutlineColor={LGColors.secondary}
+              textColor={LGColors.textPrimary}
+              placeholderTextColor={LGColors.textMuted}
+            />
+            <View style={styles.buttonRow}>
+              <Button
+                mode="contained"
+                onPress={handleSaveOperatorName}
+                style={styles.button}
+                buttonColor={LGColors.primary}
+                textColor="#FFFFFF"
+              >
+                保存
+              </Button>
+              <Button
+                mode="outlined"
+                onPress={() => {
+                  setEditingOperator(false);
+                  setOperatorNameInput(operatorName);
+                }}
+                style={styles.outlineButton}
+                textColor={LGColors.textMuted}
+              >
+                取消
+              </Button>
+            </View>
+          </View>
+        ) : (
           <List.Item
-            title="系统名称"
-            description={systemName}
-            right={() => <List.Icon icon="information" />}
+            title="当前操作员"
+            description={operatorName}
+            descriptionStyle={{ color: LGColors.textMuted }}
+            titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
+            right={() => <List.Icon icon="pencil" color={LGColors.secondary} />}
+            onPress={() => setEditingOperator(true)}
+            style={styles.listItem}
           />
-          <List.Item
-            title="应用版本"
-            description={`v${APP_VERSION}`}
-            right={() => <List.Icon icon="cellphone" />}
-          />
-        </List.Section>
+        )}
 
-        {/* Bottom padding */}
+        <Divider style={styles.divider} />
+
+        <View style={styles.sectionHeader}>
+          <View style={[styles.sectionDot, { backgroundColor: LGColors.accent }]} />
+          <Text style={styles.sectionHeaderText}>数据同步</Text>
+        </View>
+        <List.Item
+          title="待同步订单"
+          description={`${pendingCount} 笔`}
+          descriptionStyle={{ color: LGColors.textMuted }}
+          titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
+          right={() => <List.Icon icon="sync" color={LGColors.accent} />}
+          style={styles.listItem}
+        />
+        <List.Item
+          title="上次同步时间"
+          description={lastSyncTime ? new Date(lastSyncTime).toLocaleString('zh-CN') : '从未同步'}
+          descriptionStyle={{ color: LGColors.textMuted }}
+          titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
+          right={() => <List.Icon icon="clock-outline" color={LGColors.textMuted} />}
+          style={styles.listItem}
+        />
+        <View style={styles.syncButtonContainer}>
+          <Button
+            mode="contained"
+            onPress={handleManualSync}
+            loading={isSyncing}
+            disabled={isSyncing || pendingCount === 0}
+            icon="sync"
+            style={styles.syncButton}
+            buttonColor={LGColors.accent}
+            textColor={LGColors.textOnAccent}
+          >
+            {isSyncing ? '同步中...' : '手动同步'}
+          </Button>
+        </View>
+
+        <Divider style={styles.divider} />
+
+        <View style={styles.sectionHeader}>
+          <View style={[styles.sectionDot, { backgroundColor: LGColors.error }]} />
+          <Text style={styles.sectionHeaderText}>缓存管理</Text>
+        </View>
+        <List.Item
+          title="清除缓存"
+          description="清除所有本地缓存数据"
+          descriptionStyle={{ color: LGColors.textMuted }}
+          titleStyle={{ color: LGColors.error, fontWeight: '600' }}
+          right={() => <List.Icon icon="delete" color={LGColors.error} />}
+          onPress={() => setShowClearCacheDialog(true)}
+          style={styles.listItem}
+        />
+
+        <Divider style={styles.divider} />
+
+        <View style={styles.sectionHeader}>
+          <View style={[styles.sectionDot, { backgroundColor: LGColors.chipPurple }]} />
+          <Text style={styles.sectionHeaderText}>关于</Text>
+        </View>
+        <List.Item
+          title="系统名称"
+          description={systemName}
+          descriptionStyle={{ color: LGColors.textMuted }}
+          titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
+          right={() => <List.Icon icon="information" color={LGColors.chipPurple} />}
+          style={styles.listItem}
+        />
+        <List.Item
+          title="应用版本"
+          description={`v${APP_VERSION}`}
+          descriptionStyle={{ color: LGColors.textMuted }}
+          titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
+          right={() => <List.Icon icon="cellphone" color={LGColors.chipPurple} />}
+          style={styles.listItem}
+        />
+
         <View style={styles.bottomPadding} />
       </ScrollView>
 
-      {/* Clear Cache Confirmation Dialog */}
       <Portal>
-        <Dialog visible={showClearCacheDialog} onDismiss={() => setShowClearCacheDialog(false)}>
-          <Dialog.Title>确认清除缓存</Dialog.Title>
+        <Dialog visible={showClearCacheDialog} onDismiss={() => setShowClearCacheDialog(false)} style={styles.dialog}>
+          <Dialog.Title style={styles.dialogTitle}>确认清除缓存</Dialog.Title>
           <Dialog.Content>
-            <Text>
+            <Text style={styles.dialogText}>
               清除缓存将删除所有本地数据，包括服务器地址、操作员信息等。此操作不可撤销。
             </Text>
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setShowClearCacheDialog(false)}>取消</Button>
-            <Button onPress={handleClearCache} textColor="#F44336">
-              确认清除
-            </Button>
+            <Button onPress={() => setShowClearCacheDialog(false)} textColor={LGColors.textMuted}>取消</Button>
+            <Button onPress={handleClearCache} textColor={LGColors.error}>确认清除</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
 
-      {/* Snackbar */}
       <Snackbar
         visible={snackbar.visible}
         onDismiss={() => setSnackbar({ ...snackbar, visible: false })}
@@ -350,14 +366,53 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: LGColors.bgBase,
+  },
+  header: {
+    backgroundColor: LGColors.bgCardSolid,
+    borderBottomWidth: 1,
+    borderBottomColor: LGColors.borderSubtle,
+    elevation: 0,
+  },
+  headerTitle: {
+    color: LGColors.textPrimary,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 4,
+  },
+  sectionDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: 8,
+  },
+  sectionHeaderText: {
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+    color: LGColors.textMuted,
+  },
+  listItem: {
+    backgroundColor: 'transparent',
   },
   editSection: {
     padding: 16,
-    backgroundColor: '#fff',
+    backgroundColor: LGColors.bgCardSolid,
+    marginHorizontal: 12,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: LGColors.borderSubtle,
   },
   input: {
     marginBottom: 12,
+    backgroundColor: LGColors.bgInput,
   },
   buttonRow: {
     flexDirection: 'row',
@@ -366,15 +421,28 @@ const styles = StyleSheet.create({
   },
   button: {
     minWidth: 80,
+    borderRadius: LGRadius.pill,
+  },
+  outlineButton: {
+    minWidth: 80,
+    borderRadius: LGRadius.pill,
+    borderColor: LGColors.borderStrong,
+  },
+  divider: {
+    backgroundColor: LGColors.borderSubtle,
+    marginHorizontal: 16,
   },
   syncButtonContainer: {
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
   syncButton: {
-    borderRadius: 8,
+    borderRadius: LGRadius.pill,
   },
   bottomPadding: {
     height: 32,
   },
+  dialog: { backgroundColor: LGColors.bgCardSolid, borderColor: LGColors.borderSubtle, borderWidth: 1, borderRadius: LGRadius.lg },
+  dialogTitle: { color: LGColors.textPrimary },
+  dialogText: { color: LGColors.textSecondary, fontSize: 14 },
 });
