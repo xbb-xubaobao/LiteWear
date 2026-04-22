@@ -4,7 +4,14 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 export type MainTabParamList = {
   Sales: undefined;
   Orders: undefined;
+  Products: undefined;
   Settings: undefined;
+};
+
+// Products Stack
+export type ProductsStackParamList = {
+  ProductList: undefined;
+  ProductForm: { productId?: number } | undefined;
 };
 
 // Sales Stack

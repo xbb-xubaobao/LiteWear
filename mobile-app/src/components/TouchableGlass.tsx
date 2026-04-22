@@ -37,7 +37,6 @@ export default function TouchableGlass({
     transform: [
       { scale: scale.value },
     ],
-    borderWidth: interpolate(borderGlow.value, [0, 1], [1, 1.5]),
   }));
 
   const handlePressIn = useCallback(() => {

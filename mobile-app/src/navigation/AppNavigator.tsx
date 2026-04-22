@@ -12,12 +12,15 @@ import type {
   MainTabParamList,
   SalesStackParamList,
   OrdersStackParamList,
+  ProductsStackParamList,
 } from './types';
 
 import HomeScreen from '../screens/sales/HomeScreen';
 import ScanScreen from '../screens/sales/ScanScreen';
 import OrderListScreen from '../screens/orders/OrderListScreen';
 import OrderDetailScreen from '../screens/orders/OrderDetailScreen';
+import ProductListScreen from '../screens/products/ProductListScreen';
+import ProductFormScreen from '../screens/products/ProductFormScreen';
 import SettingsScreen from '../screens/settings/SettingsScreen';
 import SetupScreen from '../screens/setup/SetupScreen';
 
@@ -38,6 +41,7 @@ const RootStack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const SalesStack = createNativeStackNavigator<SalesStackParamList>();
 const OrdersStack = createNativeStackNavigator<OrdersStackParamList>();
+const ProductsStack = createNativeStackNavigator<ProductsStackParamList>();
 const SettingsStack = createNativeStackNavigator();
 
 function SalesTabNavigator() {
@@ -55,6 +59,15 @@ function OrdersTabNavigator() {
       <OrdersStack.Screen name="OrderList" component={OrderListScreen} />
       <OrdersStack.Screen name="OrderDetail" component={OrderDetailScreen} />
     </OrdersStack.Navigator>
+  );
+}
+
+function ProductsTabNavigator() {
+  return (
+    <ProductsStack.Navigator screenOptions={{ headerShown: false }}>
+      <ProductsStack.Screen name="ProductList" component={ProductListScreen} />
+      <ProductsStack.Screen name="ProductForm" component={ProductFormScreen} />
+    </ProductsStack.Navigator>
   );
 }
 
@@ -120,6 +133,18 @@ function MainTabNavigator() {
           ),
           tabBarIcon: ({ color, focused }) => (
             <TabIcon name="file-document-outline" color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Products"
+        component={ProductsTabNavigator}
+        options={{
+          tabBarLabel: ({ color, focused }) => (
+            <Text style={[styles.tabLabel, { color }, focused && styles.tabLabelActive]}>商品</Text>
+          ),
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="tshirt-crew-outline" color={color} focused={focused} />
           ),
         }}
       />
