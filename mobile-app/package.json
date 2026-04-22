@@ -19,6 +19,7 @@
     "expo-application": "~7.0.8",
     "expo-camera": "~17.0.10",
     "expo-crypto": "~15.0.8",
+    "expo-linear-gradient": "^55.0.13",
     "expo-sqlite": "~16.0.10",
     "expo-status-bar": "~3.0.9",
     "react": "19.1.0",

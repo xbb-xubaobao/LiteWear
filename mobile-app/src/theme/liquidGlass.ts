@@ -19,7 +19,7 @@ export const LGColors = {
   discount: '#6C5CE7',
   bgBase: '#F0F2F8',
   bgSurface: '#F7F8FC',
-  bgCard: 'rgba(255, 255, 255, 0.72)',
+  bgCard: 'rgba(255, 255, 255, 0.95)',
   bgCardSolid: '#FFFFFF',
   bgElevated: '#FFFFFF',
   bgInput: 'rgba(108, 92, 231, 0.06)',

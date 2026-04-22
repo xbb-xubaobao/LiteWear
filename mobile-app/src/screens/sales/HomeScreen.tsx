@@ -61,7 +61,7 @@ async function saveCartToDb(db: SQLite.SQLiteDatabase, items: any[]) {
   await db.execAsync('DELETE FROM cart_items');
   for (const item of items) {
     await db.runAsync(
-      'INSERT INTO cart_items (product_id, product_name, barcode, style_no, size, color, quantity, unit_price, original_price, subtotal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT OR REPLACE INTO cart_items (product_id, product_name, barcode, style_no, size, color, quantity, unit_price, original_price, subtotal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       item.product_id,
       item.name || item.product_name,
       item.barcode,
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
     fontSize: 20,
   },
-  listContent: { paddingBottom: 220 },
+  listContent: { paddingTop: 7, paddingBottom: 220 },
   emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   emptyIconContainer: {
     width: 80,

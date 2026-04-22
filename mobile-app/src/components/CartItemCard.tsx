@@ -87,8 +87,8 @@ export default function CartItemCard({ item, onRemove, onQuantityChange }: CartI
 
 const styles = StyleSheet.create({
   cardOuter: {
-    marginHorizontal: 16,
-    marginVertical: 4,
+    marginHorizontal: 12,
+    marginVertical: 7,
     backgroundColor: LGColors.bgCard,
     borderRadius: LGRadius.lg,
     borderWidth: 1,
@@ -152,8 +152,8 @@ const styles = StyleSheet.create({
     backgroundColor: LGColors.iridescentPurple,
     borderRadius: LGRadius.pill,
     paddingHorizontal: 12,
-    paddingVertical: 3,
-    minWidth: 34,
+    paddingVertical: 6,
+    minWidth: 50,
     alignItems: 'center',
   },
   quantityText: {

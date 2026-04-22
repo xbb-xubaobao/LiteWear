@@ -30,12 +30,17 @@ export async function getApiClient(): Promise<AxiosInstance> {
     },
     (error: AxiosError) => {
       let message = '网络错误，请检查连接';
-      if (error.code === 'ECONNABORTED') {
+      const responseData = error.response?.data as ApiResponse | undefined;
+      if (responseData?.message) {
+        message = responseData.message;
+      } else if (error.code === 'ECONNABORTED') {
         message = '请求超时，请检查网络';
       } else if (!error.response) {
         message = '无法连接到服务器';
       } else if (error.response.status >= 500) {
         message = '服务器错误';
+      } else if (error.response.status === 404) {
+        message = '请求的资源不存在';
       }
       return Promise.reject(new Error(message));
     }
