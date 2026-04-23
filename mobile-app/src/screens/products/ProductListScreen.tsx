@@ -1,9 +1,10 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   StyleSheet,
   FlatList,
   RefreshControl,
+  ScrollView,
 } from 'react-native';
 import {
   Appbar,
@@ -15,21 +16,21 @@ import {
   Dialog,
   Button,
   Snackbar,
+  Icon,
 } from 'react-native-paper';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ProductsStackParamList } from '@/navigation/types';
-import { getProductList, deleteProduct } from '@/api/index';
+import { getProductList, deleteProduct, getProductSummary } from '@/api/index';
 import ProductCard from '@/components/ProductCard';
 import type { Product } from '@/types/product';
-import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
+import { LGColors, LGRadius, LGShadows, LGSpacing } from '@/theme/liquidGlass';
 
 export default function ProductListScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ProductsStackParamList>>();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [total, setTotal] = useState(0);
   const [searchKeyword, setSearchKeyword] = useState('');
@@ -38,17 +39,27 @@ export default function ProductListScreen() {
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [snackbarMsg, setSnackbarMsg] = useState('');
+  const [summary, setSummary] = useState({
+    total_style_count: 0,
+    total_piece_count: 0,
+    in_stock_style_count: 0,
+    in_stock_piece_count: 0,
+  });
+  const pageRef = useRef(1);
+  const loadingRef = useRef(false);
 
-  const loadProducts = useCallback(async (reset = false) => {
-    if (loading) return;
+  const loadProducts = useCallback(async (reset = false, keywordOverride?: string) => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
     setLoading(true);
 
     try {
-      const currentPage = reset ? 1 : page;
+      const currentPage = reset ? 1 : pageRef.current;
+      const keyword = keywordOverride ?? searchKeyword;
       const result = await getProductList({
         page: currentPage,
         size: 20,
-        keyword: searchKeyword,
+        keyword,
       });
 
       const newProducts = result.items || [];
@@ -58,31 +69,51 @@ export default function ProductListScreen() {
         setProducts(prev => [...prev, ...newProducts]);
       }
       setTotal(result.total);
-      setHasMore(newProducts.length === 20);
-      if (reset) setPage(2);
-      else setPage(currentPage + 1);
+      if (reset) {
+        pageRef.current = 2;
+      } else {
+        pageRef.current = currentPage + 1;
+      }
+
+      const loadedCount = reset
+        ? newProducts.length
+        : (currentPage - 1) * 20 + newProducts.length;
+      setHasMore(loadedCount < result.total);
     } catch (err: any) {
       setSnackbarMsg(err.message || '加载商品列表失败');
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
-  }, [loading, page, searchKeyword]);
+  }, [searchKeyword]);
+
+  const loadSummary = useCallback(async () => {
+    try {
+      const result = await getProductSummary();
+      setSummary(result);
+    } catch (err: any) {
+      setSnackbarMsg(err.message || '加载商品统计失败');
+    }
+  }, []);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await loadProducts(true);
+    await Promise.all([loadProducts(true), loadSummary()]);
     setRefreshing(false);
-  }, [loadProducts]);
+  }, [loadProducts, loadSummary]);
 
   const onEndReached = useCallback(() => {
-    if (hasMore && !loading) {
+    if (hasMore && !loading && !refreshing && products.length < total) {
       loadProducts(false);
     }
-  }, [hasMore, loading, loadProducts]);
+  }, [hasMore, loading, refreshing, products.length, total, loadProducts]);
 
   const handleSearch = useCallback(() => {
-    setSearchKeyword(searchText.trim());
-    loadProducts(true);
+    const keyword = searchText.trim();
+    setSearchKeyword(keyword);
+    pageRef.current = 1;
+    setHasMore(true);
+    loadProducts(true, keyword);
   }, [searchText, loadProducts]);
 
   const handleAddProduct = useCallback(() => {
@@ -91,6 +122,10 @@ export default function ProductListScreen() {
 
   const handleEditProduct = useCallback((product: Product) => {
     navigation.navigate('ProductForm', { productId: product.id });
+  }, [navigation]);
+
+  const handleCopyProduct = useCallback((product: Product) => {
+    navigation.navigate('ProductForm', { copyFromProductId: product.id });
   }, [navigation]);
 
   const handleDeletePress = useCallback((product: Product) => {
@@ -104,6 +139,8 @@ export default function ProductListScreen() {
     try {
       await deleteProduct(productToDelete.id);
       setProducts(prev => prev.filter(p => p.id !== productToDelete.id));
+      setTotal(prev => (prev > 0 ? prev - 1 : 0));
+      await loadSummary();
       setSnackbarMsg('商品删除成功');
     } catch (err: any) {
       setSnackbarMsg(err.message || '删除失败');
@@ -112,18 +149,28 @@ export default function ProductListScreen() {
       setDeleteDialogVisible(false);
       setProductToDelete(null);
     }
-  }, [productToDelete]);
+  }, [productToDelete, loadSummary]);
+
+  useFocusEffect(
+    useCallback(() => {
+      pageRef.current = 1;
+      setHasMore(true);
+      loadProducts(true, searchKeyword);
+      loadSummary();
+    }, [loadProducts, loadSummary, searchKeyword])
+  );
 
   const renderItem = useCallback(({ item }: { item: Product }) => (
     <ProductCard
       product={item}
       onPress={handleEditProduct}
+      onCopy={handleCopyProduct}
       onDelete={handleDeletePress}
     />
-  ), [handleEditProduct, handleDeletePress]);
+  ), [handleEditProduct, handleCopyProduct, handleDeletePress]);
 
   const renderFooter = () => {
-    if (!loading || products.length === 0) return null;
+    if (!loading || products.length === 0 || !hasMore) return null;
     return (
       <View style={styles.footerLoader}>
         <ActivityIndicator size="small" color={LGColors.primary} />
@@ -135,11 +182,26 @@ export default function ProductListScreen() {
     if (loading) return null;
     return (
       <View style={styles.emptyContainer}>
+        <View style={styles.emptyIconWrap}>
+          <Icon source="package-variant-closed" size={44} color={LGColors.primaryLight} />
+        </View>
         <Text style={styles.emptyText}>暂无商品</Text>
-        <Text style={styles.emptySubtext}>点击右下角 + 添加商品</Text>
+        <Text style={styles.emptySubtext}>点击右下角「+」添加第一个商品</Text>
       </View>
     );
   };
+
+  const listHeader = useCallback(() => {
+    if (products.length === 0) return null;
+    return (
+      <View style={styles.listHeader}>
+        <Text style={styles.listHeaderLabel}>全部商品</Text>
+        <View style={styles.countPill}>
+          <Text style={styles.countPillText}>{total > 0 ? total : products.length} 件</Text>
+        </View>
+      </View>
+    );
+  }, [products.length, total]);
 
   return (
     <View style={styles.container}>
@@ -147,18 +209,46 @@ export default function ProductListScreen() {
         <Appbar.Content title="商品管理" titleStyle={styles.appbarTitle} />
       </Appbar.Header>
 
-      <View style={styles.searchContainer}>
+      <View style={styles.summarySection}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.summaryRow}
+        >
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryLabel}>总商品款数</Text>
+            <Text style={[styles.summaryValue, styles.summaryValuePurple]}>{summary.total_style_count}</Text>
+          </View>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryLabel}>总商品件数</Text>
+            <Text style={[styles.summaryValue, styles.summaryValueBlue]}>{summary.total_piece_count}</Text>
+          </View>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryLabel}>总在库款数</Text>
+            <Text style={[styles.summaryValue, styles.summaryValuePink]}>{summary.in_stock_style_count}</Text>
+          </View>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryLabel}>总在库件数</Text>
+            <Text style={[styles.summaryValue, styles.summaryValueGreen]}>{summary.in_stock_piece_count}</Text>
+          </View>
+        </ScrollView>
+      </View>
+
+      <View style={styles.searchSection}>
         <TextInput
           mode="outlined"
-          placeholder="搜索商品名称/条码/款号"
+          dense
+          placeholder="搜索名称、条码或款号"
           value={searchText}
           onChangeText={setSearchText}
           onSubmitEditing={handleSearch}
           returnKeyType="search"
           style={styles.searchInput}
+          outlineStyle={styles.searchOutline}
           outlineColor={LGColors.border}
           activeOutlineColor={LGColors.primary}
           textColor={LGColors.textPrimary}
+          placeholderTextColor={LGColors.textMuted}
           right={<TextInput.Icon icon="magnify" onPress={handleSearch} />}
         />
       </View>
@@ -167,6 +257,7 @@ export default function ProductListScreen() {
         data={products}
         renderItem={renderItem}
         keyExtractor={item => String(item.id)}
+        ListHeaderComponent={listHeader}
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
@@ -228,20 +319,91 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: LGColors.textPrimary,
   },
-  searchContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+  searchSection: {
+    paddingHorizontal: LGSpacing.lg,
+    paddingTop: 2,
+    paddingBottom: LGSpacing.sm,
+    backgroundColor: LGColors.bgBase,
+  },
+  summarySection: {
+    paddingTop: LGSpacing.sm,
+    backgroundColor: LGColors.bgBase,
+  },
+  summaryRow: {
+    paddingHorizontal: LGSpacing.lg,
+    paddingBottom: LGSpacing.xs,
+    flexDirection: 'row',
+    gap: LGSpacing.sm,
+  },
+  summaryCard: {
+    minWidth: 90,
     backgroundColor: LGColors.bgCardSolid,
-    borderBottomWidth: 1,
-    borderBottomColor: LGColors.border,
+    borderRadius: LGRadius.sm,
+    borderWidth: 1,
+    borderColor: LGColors.borderSubtle,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    ...LGShadows.subtle,
+  },
+  summaryLabel: {
+    fontSize: 11,
+    color: LGColors.textMuted,
+    marginBottom: 2,
+  },
+  summaryValue: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: LGColors.primary,
+    letterSpacing: -0.3,
+  },
+  summaryValuePurple: {
+    color: '#7C4DFF',
+  },
+  summaryValueBlue: {
+    color: '#00A6FB',
+  },
+  summaryValuePink: {
+    color: '#FF4D9D',
+  },
+  summaryValueGreen: {
+    color: '#00C48C',
   },
   searchInput: {
-    backgroundColor: LGColors.bgInput,
-    fontSize: 14,
+    backgroundColor: LGColors.bgCardSolid,
+    fontSize: 15,
+  },
+  searchOutline: {
+    borderRadius: LGRadius.md,
   },
   listContent: {
-    paddingVertical: 8,
+    paddingTop: 1,
+    paddingBottom: 96,
     flexGrow: 1,
+  },
+  listHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: LGSpacing.lg,
+    paddingBottom: 6,
+    paddingTop: LGSpacing.xs,
+  },
+  listHeaderLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: LGColors.textSecondary,
+    letterSpacing: 0.2,
+  },
+  countPill: {
+    backgroundColor: LGColors.chipPrimary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: LGRadius.pill,
+  },
+  countPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: LGColors.primary,
   },
   footerLoader: {
     paddingVertical: 16,
@@ -251,16 +413,33 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 100,
+    paddingHorizontal: LGSpacing.xl,
+    paddingTop: 72,
+    minHeight: 320,
+  },
+  emptyIconWrap: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: LGColors.bgCardSolid,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: LGSpacing.lg,
+    borderWidth: 1,
+    borderColor: LGColors.borderSubtle,
+    ...LGShadows.subtle,
   },
   emptyText: {
-    fontSize: 16,
-    color: LGColors.textMuted,
-    marginBottom: 8,
+    fontSize: 17,
+    fontWeight: '700',
+    color: LGColors.textSecondary,
+    marginBottom: LGSpacing.sm,
   },
   emptySubtext: {
     fontSize: 14,
     color: LGColors.textMuted,
+    textAlign: 'center',
+    lineHeight: 20,
   },
   fab: {
     position: 'absolute',

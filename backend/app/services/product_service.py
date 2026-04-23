@@ -1,7 +1,7 @@
 """
 商品服务 - CRUD 业务逻辑
 """
-from sqlalchemy import or_
+from sqlalchemy import or_, func
 from app import db
 from app.models.product import Product
 from app.models.inventory import Inventory
@@ -337,3 +337,55 @@ class ProductService:
         except Exception as e:
             db.session.rollback()
             return False, f'更新导出次数失败: {str(e)}'
+
+    @staticmethod
+    def get_product_summary():
+        """
+        获取商品汇总统计
+
+        Returns:
+            (success, result): 成功返回 (True, summary_dict)，失败返回 (False, error_message)
+        """
+        try:
+            total_style_count = db.session.query(
+                func.count(func.distinct(Product.style_no))
+            ).filter(
+                Product.is_active == 1
+            ).scalar() or 0
+
+            total_piece_count = db.session.query(
+                func.sum(
+                    func.coalesce(Inventory.stock_quantity, 0) +
+                    func.coalesce(Inventory.sold_quantity, 0)
+                )
+            ).select_from(Product).outerjoin(
+                Inventory, Inventory.product_id == Product.id
+            ).filter(
+                Product.is_active == 1
+            ).scalar() or 0
+
+            in_stock_style_count = db.session.query(
+                func.count(func.distinct(Product.style_no))
+            ).join(
+                Inventory, Inventory.product_id == Product.id
+            ).filter(
+                Product.is_active == 1,
+                Inventory.stock_quantity > 0
+            ).scalar() or 0
+
+            in_stock_piece_count = db.session.query(
+                func.sum(func.coalesce(Inventory.stock_quantity, 0))
+            ).join(
+                Product, Product.id == Inventory.product_id
+            ).filter(
+                Product.is_active == 1
+            ).scalar() or 0
+
+            return True, {
+                'total_style_count': int(total_style_count),
+                'total_piece_count': int(total_piece_count),
+                'in_stock_style_count': int(in_stock_style_count),
+                'in_stock_piece_count': int(in_stock_piece_count),
+            }
+        except Exception as e:
+            return False, f'获取商品汇总失败: {str(e)}'

@@ -12,11 +12,24 @@ export interface ProductListParams {
   export_count_max?: number;
 }
 
+export interface ProductSummary {
+  total_style_count: number;
+  total_piece_count: number;
+  in_stock_style_count: number;
+  in_stock_piece_count: number;
+}
+
 export async function getProductList(params: ProductListParams = {}): Promise<PaginatedResponse<Product>> {
   const client = await getApiClient();
   const response = await client.get<ApiResponse<PaginatedResponse<Product>>>('/products', {
     params: { page: params.page || 1, size: params.size || 20, ...params },
   });
+  return unwrapData(response);
+}
+
+export async function getProductSummary(): Promise<ProductSummary> {
+  const client = await getApiClient();
+  const response = await client.get<ApiResponse<ProductSummary>>('/products/summary');
   return unwrapData(response);
 }
 

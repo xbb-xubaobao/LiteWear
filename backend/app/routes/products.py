@@ -67,6 +67,19 @@ def get_product_list():
         return error_response(result)
 
 
+@products_bp.route('/summary', methods=['GET'])
+def get_product_summary():
+    """
+    商品汇总统计
+    GET /api/v1/products/summary
+    """
+    success, result = ProductService.get_product_summary()
+    if success:
+        return success_response(result)
+    else:
+        return error_response(result)
+
+
 @products_bp.route('/<barcode>', methods=['GET'])
 def get_product_by_barcode(barcode):
     """

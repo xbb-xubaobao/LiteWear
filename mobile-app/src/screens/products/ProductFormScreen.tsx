@@ -32,7 +32,9 @@ export default function ProductFormScreen() {
   const navigation = useNavigation<ProductFormNavigationProp>();
   const route = useRoute<ProductFormRouteProp>();
   const productId = route.params?.productId;
+  const copyFromProductId = route.params?.copyFromProductId;
   const isEdit = !!productId;
+  const isCopyMode = !isEdit && !!copyFromProductId;
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -65,45 +67,64 @@ export default function ProductFormScreen() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const loadProduct = useCallback(async () => {
-    if (!productId) return;
+  const buildFormFromProduct = useCallback((product: Awaited<ReturnType<typeof getProductById>>): CreateProductPayload => ({
+    name: product.name || '',
+    style_no: product.style_no || '',
+    barcode: product.barcode || '',
+    category: product.category || '',
+    color: product.color || '',
+    size: product.size || '',
+    supplier: product.supplier || '',
+    purchase_price: product.purchase_price || 0,
+    sale_price: product.sale_price || 0,
+    stock_quantity: product.stock_quantity || 0,
+    fabric1: product.fabric1 || '',
+    fabric1_ratio: product.fabric1_ratio || '',
+    fabric2: product.fabric2 || '',
+    fabric2_ratio: product.fabric2_ratio || '',
+    fabric3: product.fabric3 || '',
+    fabric3_ratio: product.fabric3_ratio || '',
+    fabric4: product.fabric4 || '',
+    fabric4_ratio: product.fabric4_ratio || '',
+    fabric5: product.fabric5 || '',
+    fabric5_ratio: product.fabric5_ratio || '',
+    grade: product.grade || '合格品',
+    origin: product.origin || '中国',
+  }), []);
+
+  const loadProduct = useCallback(async (targetProductId: number) => {
     setLoading(true);
     try {
-      const product = await getProductById(productId);
-      setForm({
-        name: product.name || '',
-        style_no: product.style_no || '',
-        barcode: product.barcode || '',
-        category: product.category || '',
-        color: product.color || '',
-        size: product.size || '',
-        supplier: product.supplier || '',
-        purchase_price: product.purchase_price || 0,
-        sale_price: product.sale_price || 0,
-        stock_quantity: product.stock_quantity || 0,
-        fabric1: product.fabric1 || '',
-        fabric1_ratio: product.fabric1_ratio || '',
-        fabric2: product.fabric2 || '',
-        fabric2_ratio: product.fabric2_ratio || '',
-        fabric3: product.fabric3 || '',
-        fabric3_ratio: product.fabric3_ratio || '',
-        fabric4: product.fabric4 || '',
-        fabric4_ratio: product.fabric4_ratio || '',
-        fabric5: product.fabric5 || '',
-        fabric5_ratio: product.fabric5_ratio || '',
-        grade: product.grade || '合格品',
-        origin: product.origin || '中国',
-      });
-    } catch (err: any) {
+      const product = await getProductById(targetProductId);
+      setForm(buildFormFromProduct(product));
+    } catch {
       setSnackbarMsg('加载商品信息失败');
     } finally {
       setLoading(false);
     }
-  }, [productId]);
+  }, [buildFormFromProduct]);
 
   const initForm = useCallback(async () => {
     if (isEdit) {
-      await loadProduct();
+      await loadProduct(productId);
+    } else if (isCopyMode && copyFromProductId) {
+      setLoading(true);
+      try {
+        const [product, styleNoResult] = await Promise.all([
+          getProductById(copyFromProductId),
+          generateStyleNo(),
+        ]);
+        setForm({
+          ...buildFormFromProduct(product),
+          style_no: styleNoResult.style_no,
+          barcode: '',
+          stock_quantity: 1,
+        });
+      } catch {
+        setSnackbarMsg('复制商品失败，请重试');
+      } finally {
+        setLoading(false);
+      }
     } else {
       try {
         const result = await generateStyleNo();
@@ -112,7 +133,7 @@ export default function ProductFormScreen() {
         setSnackbarMsg('生成款号失败，请手动输入');
       }
     }
-  }, [isEdit, loadProduct]);
+  }, [isEdit, isCopyMode, copyFromProductId, productId, loadProduct, buildFormFromProduct]);
 
   useEffect(() => {
     initForm();
@@ -215,7 +236,7 @@ export default function ProductFormScreen() {
     <View style={styles.container}>
       <Appbar.Header style={styles.appbar}>
         <Appbar.BackAction onPress={() => navigation.goBack()} />
-        <Appbar.Content title={isEdit ? '编辑商品' : '新增商品'} titleStyle={styles.appbarTitle} />
+        <Appbar.Content title={isEdit ? '编辑商品' : (isCopyMode ? '复制商品' : '新增商品')} titleStyle={styles.appbarTitle} />
       </Appbar.Header>
 
       <KeyboardAvoidingView

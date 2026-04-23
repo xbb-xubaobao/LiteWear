@@ -11,7 +11,7 @@ export type MainTabParamList = {
 // Products Stack
 export type ProductsStackParamList = {
   ProductList: undefined;
-  ProductForm: { productId?: number } | undefined;
+  ProductForm: { productId?: number; copyFromProductId?: number } | undefined;
 };
 
 // Sales Stack
