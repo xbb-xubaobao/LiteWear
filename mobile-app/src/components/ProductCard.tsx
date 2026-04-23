@@ -40,81 +40,88 @@ export default function ProductCard({ product, onPress, onDelete, onCopy }: Prod
     })
     .filter(Boolean);
 
+  const hasTags = product.category || product.color || product.size || fabricTags.length > 0;
+
   return (
-    <TouchableGlass onPress={() => onPress(product)} style={styles.cardOuter}>
-      <View style={styles.card}>
-        <View style={styles.header}>
-          <View style={styles.titleBlock}>
-            <Text style={styles.name} numberOfLines={2}>
-              {product.name || '未命名商品'}
+    <View style={styles.cardOuter}>
+      <TouchableGlass onPress={() => onPress(product)}>
+        <View style={styles.card}>
+          <View style={styles.header}>
+            <View style={styles.titleBlock}>
+              <Text style={styles.name} numberOfLines={2}>
+                {product.name || '未命名商品'}
+              </Text>
+              <View style={styles.metaRow}>
+                <Icon source="barcode" size={14} color={LGColors.textMuted} />
+                <Text style={styles.barcode} numberOfLines={1}>
+                  {product.barcode || '—'}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.headerActions}>
+              <IconButton
+                icon="content-copy"
+                size={17}
+                iconColor={LGColors.primary}
+                onPress={() => onCopy(product)}
+                style={styles.copyButton}
+              />
+              <IconButton
+                icon="delete-outline"
+                size={21}
+                iconColor={LGColors.error}
+                onPress={() => onDelete(product)}
+                style={styles.deleteButton}
+              />
+            </View>
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.specs}>
+            <Text style={styles.styleNo} numberOfLines={1}>
+              <Text style={styles.styleLabel}>款号 </Text>
+              {product.style_no || '—'}
             </Text>
-            <View style={styles.metaRow}>
-              <Icon source="barcode" size={14} color={LGColors.textMuted} />
-              <Text style={styles.barcode} numberOfLines={1}>
-                {product.barcode || '—'}
+            {product.supplier?.trim() ? (
+              <Text style={styles.supplierText} numberOfLines={1}>
+                {product.supplier.trim()}
+              </Text>
+            ) : null}
+            <View style={[styles.stockBadge, { backgroundColor: status.bg }]}>
+              <Text style={[styles.stockText, { color: status.color }]}>{status.label}</Text>
+            </View>
+          </View>
+
+          <View style={styles.footer}>
+            <View style={styles.footerCell}>
+              <Text style={styles.labelInline}>销售价</Text>
+              <Text style={styles.salePrice} numberOfLines={1}>
+                {formatCurrency(product.sale_price)}
+              </Text>
+            </View>
+            <View style={[styles.footerCell, styles.footerCellEnd]}>
+              <Text style={styles.labelInline}>库存</Text>
+              <Text
+                style={[
+                  styles.stockQuantity,
+                  product.stock_quantity <= 0 && styles.stockZero,
+                ]}
+              >
+                {product.stock_quantity}
               </Text>
             </View>
           </View>
-          <View style={styles.headerActions}>
-            <IconButton
-              icon="content-copy"
-              size={17}
-              iconColor={LGColors.primary}
-              onPress={() => onCopy(product)}
-              style={styles.copyButton}
-            />
-            <IconButton
-              icon="delete-outline"
-              size={21}
-              iconColor={LGColors.error}
-              onPress={() => onDelete(product)}
-              style={styles.deleteButton}
-            />
-          </View>
         </View>
+      </TouchableGlass>
 
-        <View style={styles.divider} />
-
-        <View style={styles.specs}>
-          <Text style={styles.styleNo} numberOfLines={1}>
-            <Text style={styles.styleLabel}>款号 </Text>
-            {product.style_no || '—'}
-          </Text>
-          {product.supplier?.trim() ? (
-            <Text style={styles.supplierText} numberOfLines={1}>
-              {product.supplier.trim()}
-            </Text>
-          ) : null}
-          <View style={[styles.stockBadge, { backgroundColor: status.bg }]}>
-            <Text style={[styles.stockText, { color: status.color }]}>{status.label}</Text>
-          </View>
-        </View>
-
-        <View style={styles.footer}>
-          <View style={styles.footerCell}>
-            <Text style={styles.labelInline}>销售价</Text>
-            <Text style={styles.salePrice} numberOfLines={1}>
-              {formatCurrency(product.sale_price)}
-            </Text>
-          </View>
-          <View style={[styles.footerCell, styles.footerCellEnd]}>
-            <Text style={styles.labelInline}>库存</Text>
-            <Text
-              style={[
-                styles.stockQuantity,
-                product.stock_quantity <= 0 && styles.stockZero,
-              ]}
-            >
-              {product.stock_quantity}
-            </Text>
-          </View>
-        </View>
-
-        {(product.category || product.color || product.size || fabricTags.length > 0) && (
+      {hasTags && (
+        <View style={styles.tagsOverlay} pointerEvents="box-none">
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.tags}
+            scrollEventThrottle={16}
           >
             {product.category ? (
               <Chip
@@ -158,9 +165,9 @@ export default function ProductCard({ product, onPress, onDelete, onCopy }: Prod
               </Chip>
             ))}
           </ScrollView>
-        )}
-      </View>
-    </TouchableGlass>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -174,6 +181,7 @@ const styles = StyleSheet.create({
     borderRadius: LGRadius.md,
     paddingVertical: LGSpacing.md,
     paddingHorizontal: LGSpacing.md,
+    paddingBottom: 38,
     borderWidth: 1,
     borderColor: LGColors.borderSubtle,
     ...LGShadows.subtle,
@@ -298,11 +306,17 @@ const styles = StyleSheet.create({
   stockZero: {
     color: LGColors.error,
   },
+  tagsOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    height: 42,
+    left: LGSpacing.md,
+    right: LGSpacing.md,
+  },
   tags: {
     flexDirection: 'row',
     gap: 8,
     alignItems: 'center',
-    marginTop: 6,
     paddingRight: 8,
   },
   tag: {

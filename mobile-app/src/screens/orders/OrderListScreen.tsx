@@ -348,8 +348,9 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: LGColors.textPrimary,
-    fontWeight: '800',
-    letterSpacing: 1,
+    fontWeight: '700',
+    fontSize: 18,
+    letterSpacing: 0.5,
   },
   filterCard: {
     margin: 12,

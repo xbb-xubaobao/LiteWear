@@ -321,9 +321,9 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: LGColors.textPrimary,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-    fontSize: 20,
+    fontWeight: '700',
+    fontSize: 18,
+    letterSpacing: 0.5,
   },
   listContent: { paddingTop: 7, paddingBottom: 220 },
   emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },

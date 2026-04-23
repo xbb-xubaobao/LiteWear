@@ -64,19 +64,6 @@ export default function ScanScreen() {
 
       try {
         const product = await scanProduct(barcode);
-        if (product.stock_quantity <= 0) {
-          setSnackbarMessage(`库存不足: ${product.name}`);
-          setSnackbarVisible(true);
-          setTimeout(() => { setIsScanning(true); }, 1500);
-          return;
-        }
-        const exists = cartItems.some(item => item.barcode === barcode);
-        if (exists) {
-          setSnackbarMessage(`商品已存在: ${product.name}`);
-          setSnackbarVisible(true);
-          setTimeout(() => { setIsScanning(true); }, 1500);
-          return;
-        }
         setScannedProduct(product);
       } catch (error: any) {
         const message = error?.response?.data?.message || error?.message || '商品未找到';
@@ -87,25 +74,52 @@ export default function ScanScreen() {
         setIsLoading(false);
       }
     },
-    [lastScannedBarcode, cartItems]
+    [lastScannedBarcode]
   );
+
+  const handleCancel = useCallback(() => {
+    setScannedProduct(null);
+    setIsScanning(true);
+  }, []);
 
   const handleAddToCart = useCallback(() => {
     if (scannedProduct) {
+      if (scannedProduct.stock_quantity <= 0) {
+        setSnackbarMessage('库存不足，无法添加');
+        setSnackbarVisible(true);
+        return;
+      }
+      const exists = cartItems.some(item => item.barcode === scannedProduct.barcode);
+      if (exists) {
+        setSnackbarMessage(`商品已存在: ${scannedProduct.name}`);
+        setSnackbarVisible(true);
+        return;
+      }
       addItem(scannedProduct);
       setSnackbarMessage(`已添加: ${scannedProduct.name}`);
       setSnackbarVisible(true);
       setScannedProduct(null);
       setTimeout(() => { setIsScanning(true); }, 500);
     }
-  }, [scannedProduct, addItem]);
+  }, [scannedProduct, addItem, cartItems]);
 
   const handleAddToCartAndGoBack = useCallback(() => {
     if (scannedProduct) {
+      if (scannedProduct.stock_quantity <= 0) {
+        setSnackbarMessage('库存不足，无法添加');
+        setSnackbarVisible(true);
+        return;
+      }
+      const exists = cartItems.some(item => item.barcode === scannedProduct.barcode);
+      if (exists) {
+        setSnackbarMessage(`商品已存在: ${scannedProduct.name}`);
+        setSnackbarVisible(true);
+        return;
+      }
       addItem(scannedProduct);
       navigation.goBack();
     }
-  }, [scannedProduct, addItem, navigation]);
+  }, [scannedProduct, addItem, navigation, cartItems]);
 
   const handleManualSubmit = useCallback(
     async (barcode: string) => {
@@ -169,7 +183,7 @@ export default function ScanScreen() {
     <View style={styles.container}>
       <Appbar.Header style={styles.cameraHeader}>
         <Appbar.BackAction onPress={handleGoBack} color="#FFFFFF" />
-        <Appbar.Content title="扫码" titleStyle={{ color: '#FFFFFF', fontWeight: '800', letterSpacing: -0.3 }} />
+        <Appbar.Content title="扫码" titleStyle={{ color: '#FFFFFF', fontWeight: '700', fontSize: 18, letterSpacing: 0.5 }} />
         <Appbar.Action icon="keyboard" onPress={() => setShowManualInput(true)} color={LGColors.secondaryLight} />
       </Appbar.Header>
 
@@ -205,47 +219,74 @@ export default function ScanScreen() {
           <View style={styles.productCard}>
             <View style={styles.productCardHighlight} />
             <View style={styles.productCardContent}>
-              <Text style={styles.productName}>{scannedProduct.name}</Text>
-              <View style={styles.productDetails}>
-                <View style={[styles.productChip, { backgroundColor: LGColors.iridescentBlue }]}>
-                  <Text style={[styles.productChipText, { color: LGColors.secondaryDark }]}>{scannedProduct.style_no}</Text>
+              <View style={styles.productHeader}>
+                <Text style={styles.productName} numberOfLines={2}>{scannedProduct.name}</Text>
+                <View style={styles.stockBadgeContainer}>
+                  <View style={[styles.stockBadge, scannedProduct.stock_quantity > 0 ? styles.stockBadgeIn : styles.stockBadgeOut]}>
+                    <Text style={[styles.stockBadgeText, scannedProduct.stock_quantity > 0 ? styles.stockBadgeTextIn : styles.stockBadgeTextOut]}>
+                      {scannedProduct.stock_quantity > 0 ? `${scannedProduct.stock_quantity}件在售` : '无库存'}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+              <View style={styles.productMetaRow}>
+                <View style={[styles.metaTag, { backgroundColor: LGColors.chipPrimary }]}>
+                  <Text style={styles.metaTagLabel}>款号</Text>
+                  <Text style={[styles.metaTagValue, {fontSize: 15}]}>{scannedProduct.style_no}</Text>
                 </View>
                 {scannedProduct.color && (
-                  <View style={[styles.productChip, { backgroundColor: LGColors.iridescentPink }]}>
-                    <Text style={[styles.productChipText, { color: LGColors.accentDark }]}>{scannedProduct.color}</Text>
+                  <View style={[styles.metaTag, { backgroundColor: LGColors.chipAccent }]}>
+                    <Text style={[styles.metaTagValue, { color: LGColors.accentDark }]}>{scannedProduct.color}</Text>
                   </View>
                 )}
                 {scannedProduct.size && (
-                  <View style={[styles.productChip, { backgroundColor: LGColors.iridescentGreen }]}>
-                    <Text style={[styles.productChipText, { color: LGColors.success }]}>{scannedProduct.size}</Text>
+                  <View style={[styles.metaTag, { backgroundColor: LGColors.chipSuccess }]}>
+                    <Text style={[styles.metaTagValue, { color: LGColors.success }]}>{scannedProduct.size}</Text>
                   </View>
                 )}
               </View>
-              <View style={styles.productFooter}>
-                <View>
+              <View style={styles.priceSection}>
+                <View style={styles.priceContainer}>
+                  <Text style={styles.priceLabel}>售价</Text>
                   <Text style={styles.productPrice}>{formatCurrency(scannedProduct.sale_price)}</Text>
+                </View>
+                <View style={styles.barcodeContainer}>
+                  <Text style={styles.barcodeLabel}>条码</Text>
                   <Text style={styles.productBarcode}>{scannedProduct.barcode}</Text>
                 </View>
-                <Text
-                  style={[styles.stockStatus, scannedProduct.stock_quantity > 0 ? styles.stockIn : styles.stockOut]}
-                >
-                  {scannedProduct.stock_quantity > 0 ? `库存: ${scannedProduct.stock_quantity}` : '无库存'}
-                </Text>
               </View>
+              {scannedProduct.stock_quantity > 0 && !cartItems.some(item => item.barcode === scannedProduct.barcode) ? (
               <View style={styles.addToCartButtons}>
                 <TouchableGlass onPress={handleAddToCart} style={styles.addToCartButton}>
                   <View style={styles.addToCartInner}>
-                    <IconButton icon="cart-plus" size={18} iconColor={LGColors.primary} style={{ margin: 0, padding: 0 }} />
+                    <IconButton icon="cart-plus" size={20} iconColor={LGColors.primary} style={{ margin: 0, padding: 0 }} />
                     <Text style={styles.addToCartText}>加入购物车</Text>
                   </View>
                 </TouchableGlass>
                 <TouchableGlass onPress={handleAddToCartAndGoBack} style={styles.addToCartAndGoButton}>
                   <View style={styles.addToCartInner}>
-                    <IconButton icon="cart-check" size={18} iconColor="#FFFFFF" style={{ margin: 0, padding: 0 }} />
+                    <IconButton icon="cart-check" size={20} iconColor="#FFFFFF" style={{ margin: 0, padding: 0 }} />
                     <Text style={styles.addToCartAndGoText}>加入并返回</Text>
                   </View>
                 </TouchableGlass>
+                <TouchableGlass onPress={handleCancel} style={styles.cancelButton}>
+                  <View style={styles.addToCartInner}>
+                    <IconButton icon="close" size={20} iconColor={LGColors.textSecondary} style={{ margin: 0, padding: 0 }} />
+                  </View>
+                </TouchableGlass>
               </View>
+              ) : (
+              <View style={styles.addToCartButtons}>
+                <TouchableGlass onPress={handleCancel} style={styles.cancelOnlyButton}>
+                  <View style={styles.addToCartInner}>
+                    <IconButton icon="arrow-left" size={20} iconColor={LGColors.textSecondary} style={{ margin: 0, padding: 0 }} />
+                    <Text style={styles.cancelButtonText}>
+                      {scannedProduct.stock_quantity <= 0 ? '返回扫码，无库存' : '返回扫码，已存在购物车'}
+                    </Text>
+                  </View>
+                </TouchableGlass>
+              </View>
+              )}
             </View>
           </View>
         </View>
@@ -284,7 +325,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(26, 26, 46, 0.95)',
     elevation: 0,
   },
-  headerTitle: { color: LGColors.textPrimary, fontWeight: '800', letterSpacing: -0.3 },
+  headerTitle: { color: LGColors.textPrimary, fontWeight: '700', fontSize: 18, letterSpacing: 0.5 },
   centerContent: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   permissionIconCircle: {
     width: 64, height: 64, borderRadius: 32,
@@ -337,37 +378,62 @@ const styles = StyleSheet.create({
     position: 'absolute', top: 0, left: 0, right: 0,
     height: 1, backgroundColor: LGColors.glassHighlight,
   },
-  productCardContent: { padding: 16, paddingBottom: 20 },
-  productName: { fontWeight: '800', fontSize: 20, color: LGColors.textPrimary, marginBottom: 10, letterSpacing: -0.2 },
-  productDetails: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
-  productChip: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: LGRadius.pill },
-  productChipText: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
-  productFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  productPrice: { fontWeight: '800', color: LGColors.primary, fontSize: 24, letterSpacing: -0.5 },
-  productBarcode: { fontSize: 12, color: LGColors.textMuted, marginTop: 2 },
-  stockStatus: { fontWeight: '700', fontSize: 14, letterSpacing: 0.3 },
-  stockIn: { color: LGColors.success },
-  stockOut: { color: LGColors.error },
-  addToCartButtons: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  addToCartButton: {
-    flex: 1,
-    backgroundColor: LGColors.iridescentPurple,
+  productCardContent: { padding: 16, paddingBottom: 16 },
+  productHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
+  productName: { fontWeight: '800', fontSize: 22, color: LGColors.textPrimary, letterSpacing: -0.3, flex: 1, marginRight: 12, lineHeight: 28 },
+  stockBadgeContainer: { alignItems: 'flex-end' },
+  stockBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: LGRadius.pill },
+  stockBadgeIn: { backgroundColor: LGColors.successLight },
+  stockBadgeOut: { backgroundColor: LGColors.errorLight },
+  stockBadgeText: { fontSize: 15, fontWeight: '700' },
+  stockBadgeTextIn: { color: LGColors.success },
+  stockBadgeTextOut: { color: LGColors.error },
+  productMetaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10,marginStart: -5 },
+  metaTag: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 3, borderRadius: LGRadius.md },
+  metaTagLabel: { fontSize: 11, fontWeight: '600', color: LGColors.textMuted, marginRight: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
+  metaTagValue: { fontSize: 13, fontWeight: '700', color: LGColors.primary },
+  priceSection: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 12, paddingTop: 6, borderTopWidth: 1, borderTopColor: LGColors.borderSubtle },
+  priceContainer: { flex: 1 },
+  priceLabel: { fontSize: 11, fontWeight: '600', color: LGColors.textMuted, marginBottom: 0, textTransform: 'uppercase', letterSpacing: 0.5 },
+  productPrice: { fontWeight: '800', color: LGColors.primary, fontSize: 28, letterSpacing: -0.5 },
+  barcodeContainer: { alignItems: 'flex-end' },
+  barcodeLabel: { fontSize: 11, fontWeight: '600', color: LGColors.textMuted, marginBottom: 2, textTransform: 'uppercase', letterSpacing: 0.5 },
+  productBarcode: { fontSize: 12, color: LGColors.textSecondary, fontFamily: 'monospace', fontWeight: '600' },
+  addToCartButtons: { flexDirection: 'row', gap: 8, marginStart: -8, marginEnd: -8 },
+  cancelButton: {
+    width: 48,
+    backgroundColor: LGColors.bgCard,
     borderRadius: LGRadius.pill,
     borderWidth: 1.5,
-    borderColor: LGColors.primaryLight,
+    borderColor: LGColors.borderSubtle,
+  },
+  cancelOnlyButton: {
+    flex: 1,
+    backgroundColor: LGColors.bgCard,
+    borderRadius: LGRadius.pill,
+    borderWidth: 1.5,
+    borderColor: LGColors.borderSubtle,
+  },
+  cancelButtonText: { color: LGColors.textSecondary, fontWeight: '700', fontSize: 14, marginEnd: 8 },
+  addToCartButton: {
+    flex: 1,
+    backgroundColor: LGColors.bgCard,
+    borderRadius: LGRadius.pill,
+    borderWidth: 1.5,
+    borderColor: LGColors.border,
   },
   addToCartInner: {
     flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'center', paddingVertical: 10, gap: 4,
+    justifyContent: 'center', paddingVertical: 4, gap: 2,
   },
-  addToCartText: { color: LGColors.primary, fontWeight: '700', fontSize: 13 },
+  addToCartText: { color: LGColors.primary, fontWeight: '700', fontSize: 14, marginEnd: 8 },
   addToCartAndGoButton: {
     flex: 1,
     backgroundColor: LGColors.primary,
     borderRadius: LGRadius.pill,
     ...LGShadows.elevated,
   },
-  addToCartAndGoText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
+  addToCartAndGoText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14, marginEnd: 8 },
   manualModal: {
     backgroundColor: LGColors.bgCardSolid,
     margin: 24, padding: 20,

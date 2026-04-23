@@ -333,6 +333,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: LGColors.textPrimary,
+    letterSpacing: 0.5,
   },
   keyboardView: {
     flex: 1,

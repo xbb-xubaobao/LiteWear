@@ -303,7 +303,8 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: LGColors.textPrimary,
-    fontWeight: '800',
+    fontWeight: '700',
+    fontSize: 18,
     letterSpacing: 0.5,
   },
   headerSubtitle: {

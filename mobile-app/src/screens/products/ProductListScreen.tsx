@@ -318,6 +318,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: LGColors.textPrimary,
+    letterSpacing: 0.5,
   },
   searchSection: {
     paddingHorizontal: LGSpacing.lg,
@@ -348,13 +349,14 @@ const styles = StyleSheet.create({
   summaryLabel: {
     fontSize: 11,
     color: LGColors.textMuted,
-    marginBottom: 2,
+    marginBottom: 1,
   },
   summaryValue: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '800',
     color: LGColors.primary,
-    letterSpacing: -0.3,
+    marginStart: 2,
+    letterSpacing: 0,
   },
   summaryValuePurple: {
     color: '#7C4DFF',
