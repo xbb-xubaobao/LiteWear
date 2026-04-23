@@ -284,6 +284,31 @@ npx expo start
 
 ## 更新日志
 
+### v1.3.0 (2026-04-23)
+
+**后端**:
+- 新增 `GET /api/v1/products/summary` 商品统计汇总接口
+  - 返回 total_style_count (总款数)、total_piece_count (总件数)
+  - 返回 in_stock_style_count (在库款数)、in_stock_piece_count (在库件数)
+
+**移动端 (ProductCard)**:
+- 新增复制按钮，支持快速复制商品信息
+- 显示供应商信息
+- 标签横向滚动展示（包含面料标签）
+- 款号字体放大、库存数量样式优化
+
+**移动端 (ProductListScreen)**:
+- 新增商品统计汇总卡片（总款数/总件数/在库款数/在库件数）
+- 新增商品复制功能，从已有商品快速创建相似商品
+- 搜索功能优化（关键词即时生效）
+- 分页逻辑修复（使用ref避免闭包问题）
+- useFocusEffect 优化，页面聚焦时自动刷新数据
+
+**移动端 (ProductFormScreen)**:
+- 新增复制模式，通过 copyFromProductId 从已有商品复制基础信息
+- 重构表单数据构建逻辑为独立函数 buildFormFromProduct
+- 自动生成新条码和新款号
+
 ### v1.2.0 (2026-04-07)
 
 **后端修复**:
