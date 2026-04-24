@@ -20,7 +20,7 @@ interface PriceAdjustModalProps {
 }
 
 export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModalProps) {
-  const [activeTab, setActiveTab] = useState<'single' | 'order'>('single');
+  const [activeTab, setActiveTab] = useState<'single' | 'order'>('order');
   const items = useCartStore((state) => state.items);
   const updateItemPrice = useCartStore((state) => state.updateItemPrice);
   const setDiscount = useCartStore((state) => state.setDiscount);
@@ -86,7 +86,7 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
         setDiscountError('折扣比例不能超过100%');
         return;
       }
-      setDiscount('percentage', value);
+      setDiscount('percentage', 100 - value);
     } else {
       if (value > totalAmount) {
         setDiscountError('固定折扣不能超过商品合计金额');
@@ -98,6 +98,21 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
     setDiscountError('');
     onDismiss();
   }, [discountType, discountValue, totalAmount, setDiscount, onDismiss]);
+
+  const handleResetPrices = useCallback(() => {
+    items.forEach((item) => {
+      if (item.unit_price !== item.original_price) {
+        updateItemPrice(item.product_id, item.original_price);
+      }
+    });
+    setDiscount('none', 0);
+    setNewPrice('');
+    setPriceError('');
+    setDiscountValue('');
+    setDiscountError('');
+    setSelectedProductId(null);
+    onDismiss();
+  }, [items, updateItemPrice, setDiscount, onDismiss]);
 
   const handleDismiss = useCallback(() => {
     setNewPrice('');
@@ -129,8 +144,8 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
         </Text>
 
         <View style={styles.tabs}>
-          <TabButton tab="single" label="单品改价" />
           <TabButton tab="order" label="整单折扣" />
+          <TabButton tab="single" label="单品改价" />
         </View>
 
         <ScrollView style={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -149,8 +164,8 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                     key={item.product_id}
                     title={item.name}
                     description={`${item.style_no} | ${item.color || '-'} | ${item.size || '-'} | 原价: ${formatCurrency(item.original_price)}`}
-                    titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
-                    descriptionStyle={{ color: LGColors.textMuted, fontSize: 11 }}
+                    titleStyle={{ color: LGColors.textPrimary, fontWeight: '600',marginStart: -8 }}
+                    descriptionStyle={{ color: LGColors.textMuted, fontSize: 12, fontWeight: '600',marginTop: 1,marginStart: -8 }}
                     left={(props) => (
                       <List.Icon
                         {...props}
@@ -224,8 +239,18 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                 value={discountType}
                 onValueChange={(value) => setDiscountType(value as 'percentage' | 'fixed')}
                 buttons={[
-                  { value: 'percentage', label: '百分比折扣' },
-                  { value: 'fixed', label: '固定金额' },
+                  { 
+                    value: 'percentage', 
+                    label: '百分比折扣',
+                    style: discountType === 'percentage' ? styles.segmentedButtonActive : styles.segmentedButton,
+                    checkedColor: '#FFFFFF',
+                  },
+                  { 
+                    value: 'fixed', 
+                    label: '固定金额',
+                    style: discountType === 'fixed' ? styles.segmentedButtonActive : styles.segmentedButton,
+                    checkedColor: '#FFFFFF',
+                  },
                 ]}
                 style={styles.segmentedButtons}
               />
@@ -257,12 +282,13 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
 
                 {discountType === 'percentage' && (
                   <View style={styles.quickDiscountRow}>
-                    {[5, 10, 15, 20, 50].map((pct) => (
+                    {[98, 97, 96, 95, 93, 92, 90, 88, 85, 80, 70, 60, 50].map((pct) => (
                       <Chip
                         key={pct}
                         selected={discountValue === pct.toString()}
                         onPress={() => setDiscountValue(pct.toString())}
                         style={styles.quickChip}
+                        textStyle={{ fontSize: 12 ,marginVertical: 4,}}
                         selectedColor={LGColors.primary}
                       >
                         {pct}%
@@ -278,7 +304,7 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
                   {discountValue && !isNaN(parseFloat(discountValue)) && (
                     <Text style={styles.previewText}>
                       {discountType === 'percentage'
-                        ? `折扣金额: ${formatCurrency(totalAmount * (parseFloat(discountValue) / 100))}`
+                        ? `折扣金额: ${formatCurrency(totalAmount * ((100 - parseFloat(discountValue)) / 100))}`
                         : `折扣金额: ${formatCurrency(Math.min(parseFloat(discountValue), totalAmount))}`}
                     </Text>
                   )}
@@ -299,9 +325,26 @@ export default function PriceAdjustModal({ visible, onDismiss }: PriceAdjustModa
           )}
         </ScrollView>
 
-        <Button mode="text" onPress={handleDismiss} style={styles.cancelButton} textColor={LGColors.textMuted}>
-          取消
-        </Button>
+        <View style={styles.buttonRow}>
+          <Button
+            mode="contained"
+            onPress={handleResetPrices}
+            style={styles.resetButton}
+            buttonColor={LGColors.secondary}
+            textColor="#FFFFFF"
+          >
+            恢复原价
+          </Button>
+          <Button
+            mode="contained"
+            onPress={handleDismiss}
+            style={styles.cancelButton}
+            buttonColor={LGColors.bgInput}
+            textColor={LGColors.textMuted}
+          >
+            取消
+          </Button>
+        </View>
       </Modal>
     </Portal>
   );
@@ -374,14 +417,14 @@ const styles = StyleSheet.create({
   },
   selectedItem: {
     backgroundColor: LGColors.iridescentPurple,
-    borderRadius: 10,
+    borderRadius: 50,
   },
   priceInputSection: {
     marginTop: 12,
     gap: 8,
   },
   discountInputSection: {
-    marginTop: 12,
+    marginTop: 0,
     gap: 8,
   },
   input: {
@@ -404,14 +447,22 @@ const styles = StyleSheet.create({
   segmentedButtons: {
     marginBottom: 12,
   },
+  segmentedButton: {
+    backgroundColor: 'transparent',
+    borderRadius: 100,
+  },
+  segmentedButtonActive: {
+    backgroundColor: LGColors.primary,
+    borderRadius: 100,
+  },
   quickDiscountRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
+    gap: 4,
+    marginTop: 0,
   },
   quickChip: {
-    marginRight: 0,
+    marginHorizontal: 0,
   },
   discountPreview: {
     backgroundColor: LGColors.iridescentBlue,
@@ -430,7 +481,17 @@ const styles = StyleSheet.create({
     marginTop: 16,
     borderRadius: LGRadius.pill,
   },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+  },
+  resetButton: {
+    flex: 1,
+    borderRadius: LGRadius.pill,
+  },
   cancelButton: {
-    marginTop: 4,
+    flex: 1,
+    borderRadius: LGRadius.pill,
   },
 });

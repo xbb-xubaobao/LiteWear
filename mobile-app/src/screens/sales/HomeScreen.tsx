@@ -44,12 +44,17 @@ const CART_TABLE = `
     quantity INTEGER NOT NULL DEFAULT 1,
     unit_price REAL NOT NULL,
     original_price REAL NOT NULL,
-    subtotal REAL NOT NULL
+    subtotal REAL NOT NULL,
+    stock_quantity INTEGER NOT NULL DEFAULT 0
   )
 `;
 
 async function initCartTable(db: SQLite.SQLiteDatabase) {
   await db.execAsync(CART_TABLE);
+  try {
+    await db.execAsync('ALTER TABLE cart_items ADD COLUMN stock_quantity INTEGER NOT NULL DEFAULT 0');
+  } catch (e) {
+  }
 }
 
 async function loadCartFromDb(db: SQLite.SQLiteDatabase) {
@@ -61,7 +66,7 @@ async function saveCartToDb(db: SQLite.SQLiteDatabase, items: any[]) {
   await db.execAsync('DELETE FROM cart_items');
   for (const item of items) {
     await db.runAsync(
-      'INSERT OR REPLACE INTO cart_items (product_id, product_name, barcode, style_no, size, color, quantity, unit_price, original_price, subtotal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT OR REPLACE INTO cart_items (product_id, product_name, barcode, style_no, size, color, quantity, unit_price, original_price, subtotal, stock_quantity) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       item.product_id,
       item.name || item.product_name,
       item.barcode,
@@ -71,7 +76,8 @@ async function saveCartToDb(db: SQLite.SQLiteDatabase, items: any[]) {
       item.quantity,
       item.unit_price,
       item.original_price,
-      item.subtotal
+      item.subtotal,
+      item.stock_quantity || 0
     );
   }
 }
@@ -116,6 +122,7 @@ export default function HomeScreen() {
                 size: item.size,
                 color: item.color,
                 sale_price: item.unit_price,
+                stock_quantity: item.stock_quantity || 0,
               } as any, item.quantity);
             }
           }
@@ -248,12 +255,12 @@ export default function HomeScreen() {
       <View style={styles.summaryCard}>
         <View style={styles.summaryCardHighlight} />
         <View style={styles.summaryContent}>
-          <View style={styles.summaryRow}>
+          <View style={[styles.summaryRow, { marginStart: 5 }]}>
             <Text style={styles.summaryLabel}>商品合计</Text>
             <Text style={styles.summaryValue}>{formatCurrency(totalAmount)}</Text>
           </View>
           {discountAmount > 0 && (
-            <View style={styles.summaryRow}>
+            <View style={[styles.summaryRow, { marginStart: 5 }]}>
               <Text style={styles.summaryLabel}>优惠金额</Text>
               <Text style={styles.discountValue}>-{formatCurrency(discountAmount)}</Text>
             </View>
@@ -269,7 +276,7 @@ export default function HomeScreen() {
               style={styles.priceAdjustButton}
             >
               <View style={styles.priceAdjustInner}>
-                <IconButton icon="tag" size={18} iconColor={LGColors.primary} style={{ margin: 0, padding: 0 }} />
+                <IconButton icon="tag" size={20} iconColor={LGColors.primary} style={{ margin: 0, padding: 0 }} />
                 <Text style={styles.priceAdjustText}>价格调整</Text>
               </View>
             </TouchableGlass>
@@ -278,7 +285,7 @@ export default function HomeScreen() {
               style={styles.submitButton}
             >
               <View style={styles.submitInner}>
-                <IconButton icon="check-circle" size={18} iconColor="#FFFFFF" style={{ margin: 0, padding: 0 }} />
+                <IconButton icon="check-circle" size={20} iconColor="#FFFFFF" style={{ margin: 0, padding: 0 }} />
                 <Text style={styles.submitText}>{isSubmitting ? '提交中...' : '提交订单'}</Text>
               </View>
             </TouchableGlass>
@@ -366,7 +373,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderBottomWidth: 0,
     borderColor: LGColors.glassBorder,
-    paddingBottom: 16,
+    paddingBottom: 0,
     ...LGShadows.card,
     overflow: 'hidden',
   },
@@ -379,14 +386,14 @@ const styles = StyleSheet.create({
     backgroundColor: LGColors.glassHighlight,
   },
   summaryContent: { padding: 16, paddingTop: 12 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3 },
   summaryLabel: { color: LGColors.textMuted, fontSize: 14 },
-  summaryValue: { fontWeight: '600', color: LGColors.textPrimary, fontSize: 14 },
-  discountValue: { fontWeight: '600', color: LGColors.success, fontSize: 14 },
-  divider: { marginVertical: 8, backgroundColor: LGColors.borderSubtle },
+  summaryValue: { fontWeight: '600', color: LGColors.textPrimary, fontSize: 15,marginEnd: 5 },
+  discountValue: { fontWeight: '600', color: LGColors.success, fontSize: 15,marginEnd: 5 },
+  divider: { height: 1, marginVertical: 5, backgroundColor: '#ECECEC' },
   finalLabel: { fontWeight: '800', color: LGColors.textPrimary, fontSize: 16, letterSpacing: -0.2 },
   finalValue: { fontWeight: '800', color: LGColors.primary, fontSize: 26, letterSpacing: -0.5 },
-  actionButtons: { flexDirection: 'row', gap: 12, marginTop: 12 },
+  actionButtons: { flexDirection: 'row', gap: 12, marginTop: 8 },
   priceAdjustButton: {
     flex: 1,
     backgroundColor: LGColors.iridescentPurple,
@@ -398,24 +405,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
+    paddingVertical: 6,
     gap: 4,
   },
-  priceAdjustText: { color: LGColors.primary, fontWeight: '700', fontSize: 13 },
+  priceAdjustText: { color: LGColors.primary, fontWeight: '700', fontSize: 15, marginRight: 10 },
   submitButton: {
     flex: 1,
     backgroundColor: LGColors.primary,
     borderRadius: LGRadius.pill,
+     borderWidth: 1.5,
+    borderColor: LGColors.primary,
     ...LGShadows.elevated,
   },
   submitInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
+    paddingVertical: 6,
     gap: 4,
   },
-  submitText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
+  submitText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15, marginRight: 10 },
   dialog: { backgroundColor: LGColors.bgCardSolid, borderRadius: LGRadius.lg },
   dialogTitle: { color: LGColors.textPrimary },
   dialogText: { color: LGColors.textSecondary, fontSize: 14, marginBottom: 4 },

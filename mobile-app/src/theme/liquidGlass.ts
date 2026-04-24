@@ -26,7 +26,7 @@ export const LGColors = {
   bgOverlay: 'rgba(240, 242, 248, 0.92)',
   textPrimary: '#0F0F17',
   textSecondary: '#4A4A6A',
-  textMuted: '#B7B7BF',
+  textMuted: '#AFAFB6',
   textOnPrimary: '#FFFFFF',
   textOnAccent: '#1A1A2E',
   border: 'rgba(108, 92, 231, 0.12)',

@@ -21,38 +21,66 @@ export default function CartItemCard({ item, onRemove, onQuantityChange }: CartI
   };
 
   const handleIncrease = () => {
-    onQuantityChange(item.product_id, item.quantity + 1);
+    if (item.quantity < item.stock_quantity) {
+      onQuantityChange(item.product_id, item.quantity + 1);
+    }
   };
 
   return (
     <TouchableGlass onPress={() => {}} style={styles.cardOuter}>
       <View style={styles.card}>
-        <View style={styles.header}>
-          <View style={styles.titleContainer}>
-            <Text style={styles.name}>{item.name}</Text>
-            <Text style={styles.styleNo}>{item.style_no}</Text>
+        <View style={styles.productHeader}>
+          <Text style={styles.productName} numberOfLines={2}>{item.name}</Text>
+          <View style={styles.topRightContainer}>
+            <View style={[styles.stockBadge, item.stock_quantity > 0 ? styles.stockBadgeIn : styles.stockBadgeOut]}>
+              <Text style={[styles.stockBadgeText, item.stock_quantity > 0 ? styles.stockBadgeTextIn : styles.stockBadgeTextOut]}>
+                {item.stock_quantity > 0 ? `${item.stock_quantity}件在售` : '无库存'}
+              </Text>
+            </View>
+            <TouchableGlass onPress={() => onRemove(item.product_id)} style={styles.deleteButtonGlass}>
+              <IconButton
+                icon="delete-outline"
+                size={18}
+                iconColor={LGColors.error}
+                style={{ margin: 0, padding: 0 }}
+              />
+            </TouchableGlass>
           </View>
-          <IconButton
-            icon="delete-outline"
-            size={18}
-            iconColor={LGColors.error}
-            onPress={() => onRemove(item.product_id)}
-            style={styles.deleteButton}
-          />
         </View>
 
-        <View style={styles.specs}>
-          {item.color ? (
-            <View style={[styles.specBadge, { backgroundColor: LGColors.iridescentPink }]}>
-              <Text style={[styles.specText, { color: LGColors.accentDark }]}>{item.color}</Text>
+        <View style={styles.productMetaRow}>
+          <View style={[styles.metaTag, { backgroundColor: LGColors.chipPrimary }]}>
+            <Text style={styles.metaTagLabel}>款号</Text>
+            <Text style={[styles.metaTagValue, { fontSize: 15 }]}>{item.style_no}</Text>
+          </View>
+          {item.color && (
+            <View style={[styles.metaTag, { backgroundColor: LGColors.iridescentPink }]}>
+              <Text style={[styles.metaTagValue, { color: LGColors.accentDark }]}>{item.color}</Text>
             </View>
-          ) : null}
-          {item.size ? (
-            <View style={[styles.specBadge, { backgroundColor: LGColors.iridescentGreen }]}>
-              <Text style={[styles.specText, { color: LGColors.success }]}>{item.size}</Text>
+          )}
+          {item.size && (
+            <View style={[styles.metaTag, { backgroundColor: LGColors.iridescentBlue }]}>
+              <Text style={[styles.metaTagValue, { color: LGColors.secondaryDark }]}>{item.size}</Text>
             </View>
-          ) : null}
-          <Text style={styles.unitPrice}>{formatCurrency(item.unit_price)}</Text>
+          )}
+        </View>
+
+        <View style={styles.priceSection}>
+          <View style={styles.priceContainer}>
+            <Text style={styles.priceLabel}>单价</Text>
+            <View style={styles.priceRow}>
+              {item.original_price !== item.unit_price && (
+                <Text style={styles.originalPrice}>{formatCurrency(item.original_price)}</Text>
+              )}
+              <Text style={[styles.unitPrice, item.original_price !== item.unit_price && styles.adjustedPrice]}>
+                {formatCurrency(item.unit_price)}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.barcodeContainer}>
+            <Text style={styles.barcodeLabel}>条码</Text>
+            <Text style={styles.productBarcode}>{item.barcode}</Text>
+          </View>
         </View>
 
         <View style={styles.footer}>
@@ -60,7 +88,7 @@ export default function CartItemCard({ item, onRemove, onQuantityChange }: CartI
             <TouchableGlass onPress={handleDecrease} style={styles.quantityButtonGlass}>
               <IconButton
                 icon="minus"
-                size={14}
+                size={17}
                 disabled={item.quantity <= 1}
                 iconColor={LGColors.textPrimary}
                 style={{ margin: 0, padding: 0 }}
@@ -72,13 +100,17 @@ export default function CartItemCard({ item, onRemove, onQuantityChange }: CartI
             <TouchableGlass onPress={handleIncrease} style={styles.quantityButtonGlass}>
               <IconButton
                 icon="plus"
-                size={14}
+                size={17}
+                disabled={item.quantity >= item.stock_quantity}
                 iconColor={LGColors.textPrimary}
                 style={{ margin: 0, padding: 0 }}
               />
             </TouchableGlass>
           </View>
-          <Text style={styles.subtotal}>{formatCurrency(item.subtotal)}</Text>
+          <View style={styles.subtotalContainer}>
+            <Text style={styles.subtotalLabel}>小计</Text>
+            <Text style={styles.subtotal}>{formatCurrency(item.subtotal)}</Text>
+          </View>
         </View>
       </View>
     </TouchableGlass>
@@ -97,47 +129,141 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   card: {
-    padding: 14,
+    paddingStart: 15,
+    paddingEnd: 15,
+    paddingTop: 10,
+    paddingBottom: 8,
   },
-  header: {
+  productHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    marginBottom: 6,
   },
-  titleContainer: { flex: 1, marginRight: 8 },
-  name: {
-    fontWeight: '700', fontSize: 16,
-    color: LGColors.textPrimary, letterSpacing: -0.2,
+  productName: {
+    fontWeight: '800',
+    fontSize: 20,
+    color: LGColors.textPrimary,
+    letterSpacing: -0.3,
+    flex: 1,
+    marginRight: 0,
+    lineHeight: 24,
   },
-  styleNo: { color: LGColors.textMuted, marginTop: 2, fontSize: 12 },
-  deleteButton: { margin: -4 },
-  specs: {
+  topRightContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    marginTop: 8,
-    gap: 6,
+    gap: 8,
   },
-  specBadge: {
+  stockBadgeContainer: {
+    alignItems: 'flex-end',
+  },
+  stockBadge: {
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: LGRadius.pill,
   },
-  specText: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.4,
+  stockBadgeIn: {
+    backgroundColor: LGColors.successLight,
   },
-  unitPrice: {
+  stockBadgeOut: {
+    backgroundColor: LGColors.errorLight,
+  },
+  stockBadgeText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  stockBadgeTextIn: {
+    color: LGColors.success,
+  },
+  stockBadgeTextOut: {
+    color: LGColors.error,
+  },
+  productMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8, 
+    marginBottom: 2,
+    marginStart: -5, 
+  },
+  metaTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: LGRadius.md,
+  },
+  metaTagLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: LGColors.textMuted,
+    marginRight: 3,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  metaTagValue: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: LGColors.primary,
+  },
+  priceSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 1,
+    paddingTop: 3,
+  },
+  priceContainer: {
+    flex: 1,
+    marginStart: 4,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+  },
+  originalPrice: {
+    fontWeight: '600',
     color: LGColors.textMuted,
     fontSize: 13,
-    marginLeft: 4,
+    textDecorationLine: 'line-through',
+  },
+  adjustedPrice: {
+    color: LGColors.primary,
+  },
+  priceLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: LGColors.textMuted,
+    marginBottom: 0,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  unitPrice: {
+    fontWeight: '700',
+    color: LGColors.textPrimary,
+    fontSize: 16,
+  },
+  barcodeContainer: {
+    alignItems: 'flex-end',
+  },
+  barcodeLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: LGColors.textMuted,
+    marginBottom: 2,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  productBarcode: {
+    fontSize: 12,
+    color: LGColors.textSecondary,
+    fontFamily: 'monospace',
+    fontWeight: '600',
   },
   footer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 10,
+    alignItems: 'flex-end',
+    gap: 8,
   },
   quantityControl: {
     flexDirection: 'row',
@@ -157,13 +283,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   quantityText: {
-    fontWeight: '800', fontSize: 14,
+    fontWeight: '800',
+    fontSize: 14,
     color: LGColors.primary,
+  },
+  subtotalContainer: {
+    flex: 1,
+    alignItems: 'flex-end',
+  },
+  subtotalLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: LGColors.textMuted,
+    marginBottom: 0,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   subtotal: {
     fontWeight: '800',
     color: LGColors.primary,
-    fontSize: 18,
+    fontSize: 20,
     letterSpacing: -0.3,
+  },
+  deleteButtonGlass: {
+    borderRadius: LGRadius.pill,
+    backgroundColor: LGColors.bgCard,
+    borderWidth: 1.5,
+    borderColor: LGColors.borderSubtle,
+    marginEnd: -5,
   },
 });

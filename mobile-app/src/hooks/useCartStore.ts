@@ -8,6 +8,7 @@ export interface CartItem extends OrderItem {
   size: string;
   color: string;
   original_price: number;
+  stock_quantity: number;
 }
 
 interface CartState {
@@ -53,6 +54,7 @@ export const useCartStore = create<CartState>((set, get) => ({
         unit_price: product.sale_price,
         original_price: product.sale_price,
         subtotal: product.sale_price * quantity,
+        stock_quantity: product.stock_quantity || 0,
       };
 
       if (existingIndex >= 0) {
