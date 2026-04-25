@@ -284,6 +284,38 @@ npx expo start
 
 ## 更新日志
 
+### v1.3.3 (2026-04-24)
+
+**后端**:
+- Order 模型新增 `customer_name`（客户姓名）、`express_no`（快递单号）、`contact_phone`（联系电话）、`remarks`（备注）字段
+- OrderService.create_order() 支持新字段并保存到数据库
+- 新增数据库迁移脚本 `add_order_fields.sql`
+
+**移动端 - 新增 LGIcon 组件**:
+- 创建统一图标组件 `LGIcon`，统一管理图标库映射
+- 替代散落的 IconButton，提供一致的图标使用方式
+- 支持 MaterialCommunityIcons/Ionicons/AntDesign 等多种图标库
+
+**移动端 (HomeScreen)**:
+- 订单确认对话框重构，新增客户信息录入
+  - 客户姓名、联系电话、快递单号、备注字段
+  - 对话框支持滚动，表单布局优化
+  - 实收金额样式放大突出显示
+
+**移动端 - 主题优化**:
+- `liquidGlass.ts` 新增 white/black/red 颜色常量
+- borderSubtle 调整 (0.06 → 0.1)，增强边框可见度
+- bgInput 颜色调整为浅紫色背景
+
+**移动端 - 各页面图标替换**:
+- ScanScreen/SettingsScreen/SetupScreen 图标替换为 LGIcon
+- 按钮内边距和样式微调
+
+**移动端 - 其他优化**:
+- CartItemCard 样式优化
+- ProductCard 样式优化
+- AppNavigator 底部导航优化
+
 ### v1.3.2 (2026-04-24)
 
 **移动端 (PriceAdjustModal)**:
