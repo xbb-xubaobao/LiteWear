@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
-import { Text, IconButton, Chip, Icon } from 'react-native-paper';
+import { Text, Chip, Icon } from 'react-native-paper';
 import { formatCurrency } from '@/utils/format';
 import type { Product } from '@/types/product';
 import TouchableGlass from '@/components/TouchableGlass';
+import LGIcon from '@/components/LGIcon';
 import { LGColors, LGRadius, LGShadows, LGSpacing } from '@/theme/liquidGlass';
 
 interface ProductCardProps {
@@ -16,7 +17,7 @@ interface ProductCardProps {
 export default function ProductCard({ product, onPress, onDelete, onCopy }: ProductCardProps) {
   const stockStatus = () => {
     if (product.stock_quantity <= 0) {
-      return { label: '已售', color: LGColors.error, bg: LGColors.errorLight };
+      return { label: '售罄', color: LGColors.error, bg: LGColors.errorLight };
     }
     if (product.stock_quantity < 5) {
       return { label: '充足', color: LGColors.success, bg: LGColors.successLight };
@@ -59,20 +60,14 @@ export default function ProductCard({ product, onPress, onDelete, onCopy }: Prod
               </View>
             </View>
             <View style={styles.headerActions}>
-              <IconButton
-                icon="content-copy"
-                size={17}
-                iconColor={LGColors.primary}
-                onPress={() => onCopy(product)}
-                style={styles.copyButton}
-              />
-              <IconButton
-                icon="delete-outline"
-                size={21}
-                iconColor={LGColors.error}
-                onPress={() => onDelete(product)}
-                style={styles.deleteButton}
-              />
+              <TouchableGlass onPress={() => onCopy(product)} style={[styles.actionButtonGlass, { marginEnd: 4 }]}>
+                <LGIcon name="content-copy" size={18} color={LGColors.primary} />
+              </TouchableGlass>
+              {(!product.sold_quantity || product.sold_quantity <= 0) && (
+                <TouchableGlass onPress={() => onDelete(product)} style={[styles.actionButtonGlass, { marginEnd: 4 }]}>
+                  <LGIcon name="delete-outline" size={19} color={LGColors.error} />
+                </TouchableGlass>
+              )}
             </View>
           </View>
 
@@ -100,16 +95,26 @@ export default function ProductCard({ product, onPress, onDelete, onCopy }: Prod
                 {formatCurrency(product.sale_price)}
               </Text>
             </View>
-            <View style={[styles.footerCell, styles.footerCellEnd]}>
-              <Text style={styles.labelInline}>库存</Text>
-              <Text
-                style={[
-                  styles.stockQuantity,
-                  product.stock_quantity <= 0 && styles.stockZero,
-                ]}
-              >
-                {product.stock_quantity}
-              </Text>
+            <View style={styles.rightStats}>
+              {product.sold_quantity > 0 && (
+                <View style={styles.statItem}>
+                  <Text style={[styles.labelInline, { color: LGColors.success, fontWeight: '800' }]}>已售</Text>
+                  <Text style={[styles.stockQuantity, { color: LGColors.success, marginEnd: -4 }]}>
+                    {product.sold_quantity}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.statItem}>
+                <Text style={styles.labelInline}>库存</Text>
+                <Text
+                  style={[
+                    styles.stockQuantity,
+                    product.stock_quantity <= 0 && styles.stockZero,
+                  ]}
+                >
+                  {product.stock_quantity}
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -181,7 +186,7 @@ const styles = StyleSheet.create({
     borderRadius: LGRadius.md,
     paddingVertical: LGSpacing.md,
     paddingHorizontal: LGSpacing.md,
-    paddingBottom: 38,
+    paddingBottom: 40,
     borderWidth: 1,
     borderColor: LGColors.borderSubtle,
     ...LGShadows.subtle,
@@ -221,11 +226,15 @@ const styles = StyleSheet.create({
     marginTop: -2,
     marginRight: -6,
   },
-  copyButton: {
-    margin: 0,
-  },
-  deleteButton: {
-    margin: 0,
+  actionButtonGlass: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: LGRadius.pill,
+    backgroundColor: LGColors.bgCard,
+    borderWidth: 1.5,
+    borderColor: LGColors.borderSubtle,
   },
   divider: {
     height: 1,
@@ -248,8 +257,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontSize: 16,
-    fontWeight: '600',
-    color: LGColors.textSecondary,
+    fontWeight: '800',
+    color: LGColors.red,
   },
   supplierText: {
     fontSize: 13,
@@ -269,25 +278,31 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: LGSpacing.md,
+    gap: LGSpacing.xs,
   },
   footerCell: {
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
     gap: 8,
   },
-  footerCellEnd: {
-    justifyContent: 'flex-end',
+  rightStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: LGSpacing.lg,
+  },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   labelInline: {
     fontSize: 12,
     fontWeight: '600',
     color: LGColors.textMuted,
     letterSpacing: 0.2,
+    marginTop: 2,
   },
   salePrice: {
     fontSize: 19,

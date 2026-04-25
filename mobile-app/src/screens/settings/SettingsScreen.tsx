@@ -18,6 +18,7 @@ import { getApiBaseUrl, setApiBaseUrl, getOperatorName, setOperatorName, clearAl
 import { useAppConfig } from '@/config/ConfigProvider';
 import { getPendingSyncCount } from '@/db/queries';
 import { syncOfflineOrders } from '@/sync/engine';
+import LGIcon from '@/components/LGIcon';
 import { resetApiClient } from '@/api/client';
 import { getConfigs } from '@/api/configs';
 import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
@@ -197,7 +198,7 @@ export default function SettingsScreen() {
             description={serverUrl}
             descriptionStyle={{ color: LGColors.textMuted }}
             titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
-            right={() => <List.Icon icon="pencil" color={LGColors.primary} />}
+            right={() => <LGIcon name="pencil" size={22} color={LGColors.primary} />}
             onPress={() => setEditingServer(true)}
             style={styles.listItem}
           />
@@ -252,7 +253,7 @@ export default function SettingsScreen() {
             description={operatorName}
             descriptionStyle={{ color: LGColors.textMuted }}
             titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
-            right={() => <List.Icon icon="pencil" color={LGColors.secondary} />}
+            right={() => <LGIcon name="pencil" size={22} color={LGColors.secondary} />}
             onPress={() => setEditingOperator(true)}
             style={styles.listItem}
           />
@@ -269,7 +270,7 @@ export default function SettingsScreen() {
           description={`${pendingCount} 笔`}
           descriptionStyle={{ color: LGColors.textMuted }}
           titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
-          right={() => <List.Icon icon="sync" color={LGColors.accent} />}
+          right={() => <LGIcon name="sync" size={22} color={LGColors.accent} />}
           style={styles.listItem}
         />
         <List.Item
@@ -277,7 +278,7 @@ export default function SettingsScreen() {
           description={lastSyncTime ? new Date(lastSyncTime).toLocaleString('zh-CN') : '从未同步'}
           descriptionStyle={{ color: LGColors.textMuted }}
           titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
-          right={() => <List.Icon icon="clock-outline" color={LGColors.textMuted} />}
+          right={() => <LGIcon name="clock-outline" size={22} color={LGColors.textMuted} />}
           style={styles.listItem}
         />
         <View style={styles.syncButtonContainer}>
@@ -306,7 +307,7 @@ export default function SettingsScreen() {
           description="清除所有本地缓存数据"
           descriptionStyle={{ color: LGColors.textMuted }}
           titleStyle={{ color: LGColors.error, fontWeight: '600' }}
-          right={() => <List.Icon icon="delete" color={LGColors.error} />}
+          right={() => <LGIcon name="delete" size={22} color={LGColors.error} />}
           onPress={() => setShowClearCacheDialog(true)}
           style={styles.listItem}
         />
@@ -322,7 +323,7 @@ export default function SettingsScreen() {
           description={systemName}
           descriptionStyle={{ color: LGColors.textMuted }}
           titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
-          right={() => <List.Icon icon="information" color={LGColors.chipPurple} />}
+          right={() => <LGIcon name="information" size={22} color={LGColors.chipPurple} />}
           style={styles.listItem}
         />
         <List.Item
@@ -330,7 +331,7 @@ export default function SettingsScreen() {
           description={`v${APP_VERSION}`}
           descriptionStyle={{ color: LGColors.textMuted }}
           titleStyle={{ color: LGColors.textPrimary, fontWeight: '600' }}
-          right={() => <List.Icon icon="cellphone" color={LGColors.chipPurple} />}
+          right={() => <LGIcon name="cellphone" size={22} color={LGColors.chipPurple} />}
           style={styles.listItem}
         />
 

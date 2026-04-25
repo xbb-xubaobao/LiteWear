@@ -39,11 +39,15 @@ def create_order():
     items = data.get('items', [])
     discount_amount = data.get('discount_amount', 0)
     created_by = data.get('created_by')
+    customer_name = data.get('customer_name')
+    express_no = data.get('express_no')
+    contact_phone = data.get('contact_phone')
+    remarks = data.get('remarks')
 
     if not items:
         return error_response('订单明细不能为空')
 
-    success, result = OrderService.create_order(items, discount_amount, created_by)
+    success, result = OrderService.create_order(items, discount_amount, created_by, customer_name, express_no, contact_phone, remarks)
     if success:
         return success_response(result, '订单创建成功')
     else:

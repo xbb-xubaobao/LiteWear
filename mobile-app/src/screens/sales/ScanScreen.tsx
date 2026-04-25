@@ -10,7 +10,6 @@ import {
   ActivityIndicator,
   Portal,
   Modal,
-  IconButton,
 } from 'react-native-paper';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -19,6 +18,7 @@ import { useCartStore } from '@/hooks/useCartStore';
 import { formatCurrency } from '@/utils/format';
 import BarcodeInput from '@/components/BarcodeInput';
 import TouchableGlass from '@/components/TouchableGlass';
+import LGIcon from '@/components/LGIcon';
 import type { Product as ProductType } from '@/types/product';
 import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
 
@@ -184,7 +184,9 @@ export default function ScanScreen() {
       <Appbar.Header style={styles.cameraHeader}>
         <Appbar.BackAction onPress={handleGoBack} color="#FFFFFF" />
         <Appbar.Content title="扫码" titleStyle={{ color: '#FFFFFF', fontWeight: '700', fontSize: 18, letterSpacing: 0.5 }} />
-        <Appbar.Action icon="keyboard" onPress={() => setShowManualInput(true)} color={LGColors.secondaryLight} />
+        <TouchableGlass onPress={() => setShowManualInput(true)} style={styles.headerActionBtn}>
+          <LGIcon name="keyboard" size={26} color={LGColors.secondaryLight} />
+        </TouchableGlass>
       </Appbar.Header>
 
       <View style={styles.cameraContainer}>
@@ -259,19 +261,19 @@ export default function ScanScreen() {
               <View style={styles.addToCartButtons}>
                 <TouchableGlass onPress={handleAddToCart} style={styles.addToCartButton}>
                   <View style={styles.addToCartInner}>
-                    <IconButton icon="cart-plus" size={20} iconColor={LGColors.primary} style={{ margin: 0, padding: 0 }} />
+                    <LGIcon name="cart-plus" size={22} color={LGColors.primary} />
                     <Text style={styles.addToCartText}>加入购物车</Text>
                   </View>
                 </TouchableGlass>
                 <TouchableGlass onPress={handleAddToCartAndGoBack} style={styles.addToCartAndGoButton}>
                   <View style={styles.addToCartInner}>
-                    <IconButton icon="cart-check" size={20} iconColor="#FFFFFF" style={{ margin: 0, padding: 0 }} />
+                    <LGIcon name="cart-check" size={22} color="#FFFFFF" />
                     <Text style={styles.addToCartAndGoText}>加入并返回</Text>
                   </View>
                 </TouchableGlass>
                 <TouchableGlass onPress={handleCancel} style={styles.cancelButton}>
                   <View style={styles.addToCartInner}>
-                    <IconButton icon="close" size={20} iconColor={LGColors.textSecondary} style={{ margin: 0, padding: 0 }} />
+                    <LGIcon name="close" size={20} color={LGColors.textSecondary} />
                   </View>
                 </TouchableGlass>
               </View>
@@ -279,7 +281,7 @@ export default function ScanScreen() {
               <View style={styles.addToCartButtons}>
                 <TouchableGlass onPress={handleCancel} style={styles.cancelOnlyButton}>
                   <View style={styles.addToCartInner}>
-                    <IconButton icon="arrow-left" size={20} iconColor={LGColors.textSecondary} style={{ margin: 0, padding: 0 }} />
+                    <LGIcon name="arrow-left" size={20} color={LGColors.textSecondary} />
                     <Text style={styles.cancelButtonText}>
                       {scannedProduct.stock_quantity <= 0 ? '返回扫码，无库存' : '返回扫码，已存在购物车'}
                     </Text>
@@ -324,6 +326,11 @@ const styles = StyleSheet.create({
   cameraHeader: {
     backgroundColor: 'rgba(26, 26, 46, 0.95)',
     elevation: 0,
+  },
+  headerActionBtn: {
+    padding: 8,
+    marginRight: 4,
+    borderRadius: LGRadius.md,
   },
   headerTitle: { color: LGColors.textPrimary, fontWeight: '700', fontSize: 18, letterSpacing: 0.5 },
   centerContent: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
@@ -424,16 +431,18 @@ const styles = StyleSheet.create({
   },
   addToCartInner: {
     flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'center', paddingVertical: 4, gap: 2,
+    justifyContent: 'center', paddingVertical: 12, gap: 6,
   },
-  addToCartText: { color: LGColors.primary, fontWeight: '700', fontSize: 14, marginEnd: 8 },
+  addToCartText: { color: LGColors.primary, fontWeight: '700', fontSize: 14, marginEnd: 4 },
   addToCartAndGoButton: {
     flex: 1,
     backgroundColor: LGColors.primary,
     borderRadius: LGRadius.pill,
     ...LGShadows.elevated,
+    borderWidth: 1.5,
+    borderColor: LGColors.border,
   },
-  addToCartAndGoText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14, marginEnd: 8 },
+  addToCartAndGoText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14, marginEnd: 4 },
   manualModal: {
     backgroundColor: LGColors.bgCardSolid,
     margin: 24, padding: 20,

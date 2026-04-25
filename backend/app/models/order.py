@@ -15,6 +15,10 @@ class Order(db.Model):
     discount_amount = db.Column(db.Numeric(10, 2), default=0, comment='优惠金额')
     final_amount = db.Column(db.Numeric(10, 2), default=0, comment='实收金额')
     payment_status = db.Column(db.String(20), default='已确认', comment='支付状态')
+    customer_name = db.Column(db.String(100), comment='客户名')
+    express_no = db.Column(db.String(100), comment='快递单号')
+    contact_phone = db.Column(db.String(50), comment='联系方式')
+    remarks = db.Column(db.String(1000), comment='备注')
 
     # 扩展字段
     exp1 = db.Column(db.String(255), comment='扩展字段1')
@@ -41,6 +45,10 @@ class Order(db.Model):
             'discount_amount': float(self.discount_amount) if self.discount_amount else 0,
             'final_amount': float(self.final_amount) if self.final_amount else 0,
             'payment_status': self.payment_status,
+            'customer_name': self.customer_name,
+            'express_no': self.express_no,
+            'contact_phone': self.contact_phone,
+            'remarks': self.remarks,
             'exp1': self.exp1,
             'exp2': self.exp2,
             'exp3': self.exp3,

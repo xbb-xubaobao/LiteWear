@@ -1,10 +1,11 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Card, Text, IconButton } from 'react-native-paper';
+import { Card, Text } from 'react-native-paper';
 import { useCartStore } from '@/hooks/useCartStore';
 import { formatCurrency } from '@/utils/format';
 import type { CartItem as CartItemType } from '@/hooks/useCartStore';
 import TouchableGlass from '@/components/TouchableGlass';
+import LGIcon from '@/components/LGIcon';
 import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
 
 interface CartItemCardProps {
@@ -38,12 +39,7 @@ export default function CartItemCard({ item, onRemove, onQuantityChange }: CartI
               </Text>
             </View>
             <TouchableGlass onPress={() => onRemove(item.product_id)} style={styles.deleteButtonGlass}>
-              <IconButton
-                icon="delete-outline"
-                size={18}
-                iconColor={LGColors.error}
-                style={{ margin: 0, padding: 0 }}
-              />
+              <LGIcon name="delete-outline" size={19} color={LGColors.error} />
             </TouchableGlass>
           </View>
         </View>
@@ -86,25 +82,13 @@ export default function CartItemCard({ item, onRemove, onQuantityChange }: CartI
         <View style={styles.footer}>
           <View style={styles.quantityControl}>
             <TouchableGlass onPress={handleDecrease} style={styles.quantityButtonGlass}>
-              <IconButton
-                icon="minus"
-                size={17}
-                disabled={item.quantity <= 1}
-                iconColor={LGColors.textPrimary}
-                style={{ margin: 0, padding: 0 }}
-              />
+              <LGIcon name="minus" size={18} color={item.quantity <= 1 ? LGColors.textMuted : LGColors.textPrimary} />
             </TouchableGlass>
             <View style={styles.quantityBadge}>
               <Text style={styles.quantityText}>{item.quantity}</Text>
             </View>
             <TouchableGlass onPress={handleIncrease} style={styles.quantityButtonGlass}>
-              <IconButton
-                icon="plus"
-                size={17}
-                disabled={item.quantity >= item.stock_quantity}
-                iconColor={LGColors.textPrimary}
-                style={{ margin: 0, padding: 0 }}
-              />
+              <LGIcon name="plus" size={18} color={item.quantity >= item.stock_quantity ? LGColors.textMuted : LGColors.textPrimary} />
             </TouchableGlass>
           </View>
           <View style={styles.subtotalContainer}>
@@ -152,7 +136,7 @@ const styles = StyleSheet.create({
   topRightContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
   },
   stockBadgeContainer: {
     alignItems: 'flex-end',
@@ -271,20 +255,21 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   quantityButtonGlass: {
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: LGColors.bgInput,
+    padding:6,
   },
   quantityBadge: {
     backgroundColor: LGColors.iridescentPurple,
     borderRadius: LGRadius.pill,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 5,
     minWidth: 50,
     alignItems: 'center',
   },
   quantityText: {
     fontWeight: '800',
-    fontSize: 14,
+    fontSize: 16,
     color: LGColors.primary,
   },
   subtotalContainer: {
@@ -306,6 +291,10 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   deleteButtonGlass: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: LGRadius.pill,
     backgroundColor: LGColors.bgCard,
     borderWidth: 1.5,

@@ -44,7 +44,7 @@ class OrderService:
             return False, f'扫码识别失败: {str(e)}'
 
     @staticmethod
-    def create_order(items, discount_amount=0, created_by=None):
+    def create_order(items, discount_amount=0, created_by=None, customer_name=None, express_no=None, contact_phone=None, remarks=None):
         """
         创建销售订单
 
@@ -52,6 +52,10 @@ class OrderService:
             items: 商品列表 [{'product_id': 1, 'quantity': 2, 'unit_price': 100}, ...]
             discount_amount: 优惠金额
             created_by: 操作员
+            customer_name: 客户名
+            express_no: 快递单号
+            contact_phone: 联系方式
+            remarks: 备注
 
         Returns:
             (success, result): 成功返回 (True, order_dict)，失败返回 (False, error_message)
@@ -111,6 +115,10 @@ class OrderService:
                 payment_status='已确认',
                 created_by=created_by,
                 synced=1,
+                customer_name=customer_name,
+                express_no=express_no,
+                contact_phone=contact_phone,
+                remarks=remarks,
             )
             db.session.add(order)
             db.session.flush()  # 获取 order.id

@@ -2,6 +2,9 @@ import { MD3LightTheme } from 'react-native-paper';
 import { StyleSheet } from 'react-native';
 
 export const LGColors = {
+  white: '#FFFFFF',
+  black: '#000000',
+  red: '#FF6B6B',
   primary: '#6C5CE7',
   primaryDark: '#5A4BD1',
   primaryLight: '#A29BFE',
@@ -22,7 +25,7 @@ export const LGColors = {
   bgCard: 'rgba(255, 255, 255, 0.95)',
   bgCardSolid: '#FFFFFF',
   bgElevated: '#FFFFFF',
-  bgInput: 'rgba(108, 92, 231, 0.06)',
+  bgInput: 'rgba(242, 241 ,253, 1)',
   bgOverlay: 'rgba(240, 242, 248, 0.92)',
   textPrimary: '#0F0F17',
   textSecondary: '#4A4A6A',
@@ -31,7 +34,7 @@ export const LGColors = {
   textOnAccent: '#1A1A2E',
   border: 'rgba(108, 92, 231, 0.12)',
   borderStrong: 'rgba(108, 92, 231, 0.24)',
-  borderSubtle: 'rgba(0, 0, 0, 0.06)',
+  borderSubtle: 'rgba(0, 0, 0, 0.1)',
   glassBorder: 'rgba(255, 255, 255, 0.6)',
   glassHighlight: 'rgba(255, 255, 255, 0.9)',
   glassShadow: 'rgba(108, 92, 231, 0.08)',

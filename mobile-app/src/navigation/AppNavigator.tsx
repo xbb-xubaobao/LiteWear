@@ -3,10 +3,11 @@ import { View, StyleSheet } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { IconButton, Text } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 
 import { useAppConfig } from '../config/ConfigProvider';
 import { LGColors, LGRadius, LGShadows } from '../theme/liquidGlass';
+import LGIcon from '../components/LGIcon';
 import type {
   RootStackParamList,
   MainTabParamList,
@@ -82,8 +83,7 @@ function SettingsTabNavigator() {
 function TabIcon({ name, color, focused }: { name: string; color: string; focused: boolean }) {
   return (
     <View style={[styles.tabIconContainer, focused && styles.tabIconActive]}>
-      <IconButton icon={name} size={22} iconColor={color} style={styles.tabIconButton} />
-      {focused && <View style={styles.tabDot} />}
+      <LGIcon name={name as any} size={24} color={color} />
     </View>
   );
 }
@@ -132,7 +132,7 @@ function MainTabNavigator() {
             <Text style={[styles.tabLabel, { color }, focused && styles.tabLabelActive]}>订单</Text>
           ),
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon name="file-document-outline" color={color} focused={focused} />
+            <TabIcon name="file-document" color={color} focused={focused} />
           ),
         }}
       />
@@ -144,7 +144,7 @@ function MainTabNavigator() {
             <Text style={[styles.tabLabel, { color }, focused && styles.tabLabelActive]}>商品</Text>
           ),
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon name="tshirt-crew-outline" color={color} focused={focused} />
+            <TabIcon name="tshirt-crew" color={color} focused={focused} />
           ),
         }}
       />
@@ -156,7 +156,7 @@ function MainTabNavigator() {
             <Text style={[styles.tabLabel, { color }, focused && styles.tabLabelActive]}>设置</Text>
           ),
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon name="cog" color={color} focused={focused} />
+            <TabIcon name="settings" color={color} focused={focused} />
           ),
         }}
       />
@@ -187,17 +187,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   tabIconActive: {},
-  tabIconButton: {
-    margin: 0,
-    padding: 0,
-  },
-  tabDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: LGColors.primary,
-    marginTop: 2,
-  },
   tabLabel: {
     fontSize: 10,
     fontWeight: '600',

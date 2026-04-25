@@ -175,7 +175,7 @@ export default function ProductFormScreen() {
         await createProduct(form);
         setSnackbarMsg('商品新增成功');
       }
-      setTimeout(() => navigation.goBack(), 1000);
+      setTimeout(() => navigation.goBack(), 10);
     } catch (err: any) {
       setSnackbarMsg(err.message || (isEdit ? '更新失败' : '新增失败'));
     } finally {

@@ -25,6 +25,10 @@ export interface CreateOrderPayload {
   discount_amount: number;
   final_amount: number;
   created_by: string;
+  customer_name?: string;
+  express_no?: string;
+  contact_phone?: string;
+  remarks?: string;
 }
 
 export async function createOrder(payload: CreateOrderPayload): Promise<Order> {

@@ -27,6 +27,7 @@ import { getAllOfflineOrders, parseOfflineOrder } from '@/db/queries';
 import { getTodayDateString } from '@/utils/format';
 import OrderCard from '@/components/OrderCard';
 import type { Order } from '@/types/order';
+import LGIcon from '@/components/LGIcon';
 import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
 
 export default function OrderListScreen() {
@@ -187,11 +188,11 @@ export default function OrderListScreen() {
                   setTempEndDate(endDate);
                   setShowDatePicker(true);
                 }}
-                right={<TextInput.Icon icon="calendar" onPress={() => {
+                right={<TextInput.Icon icon={() => <LGIcon name="calendar" size={22} color={LGColors.primary} />} onPress={() => {
                   setTempStartDate(startDate);
                   setTempEndDate(endDate);
                   setShowDatePicker(true);
-                }} color={LGColors.primary} />}
+                }} />}
                 style={styles.dateInput}
                 outlineColor={LGColors.borderSubtle}
                 activeOutlineColor={LGColors.primary}
@@ -210,11 +211,11 @@ export default function OrderListScreen() {
                   setTempEndDate(endDate);
                   setShowDatePicker(true);
                 }}
-                right={<TextInput.Icon icon="calendar" onPress={() => {
+                right={<TextInput.Icon icon={() => <LGIcon name="calendar" size={22} color={LGColors.primary} />} onPress={() => {
                   setTempStartDate(startDate);
                   setTempEndDate(endDate);
                   setShowDatePicker(true);
-                }} color={LGColors.primary} />}
+                }} />}
                 style={styles.dateInput}
                 outlineColor={LGColors.borderSubtle}
                 activeOutlineColor={LGColors.primary}

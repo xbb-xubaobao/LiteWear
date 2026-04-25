@@ -9,7 +9,6 @@ import {
 import {
   Appbar,
   Text,
-  FAB,
   ActivityIndicator,
   TextInput,
   Portal,
@@ -23,7 +22,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ProductsStackParamList } from '@/navigation/types';
 import { getProductList, deleteProduct, getProductSummary } from '@/api/index';
 import ProductCard from '@/components/ProductCard';
+import TouchableGlass from '@/components/TouchableGlass';
 import type { Product } from '@/types/product';
+import LGIcon from '@/components/LGIcon';
 import { LGColors, LGRadius, LGShadows, LGSpacing } from '@/theme/liquidGlass';
 
 export default function ProductListScreen() {
@@ -207,6 +208,12 @@ export default function ProductListScreen() {
     <View style={styles.container}>
       <Appbar.Header style={styles.appbar}>
         <Appbar.Content title="商品管理" titleStyle={styles.appbarTitle} />
+        <TouchableGlass onPress={handleAddProduct} style={styles.appbarAction}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 0 }}>
+            <LGIcon name="plus-circle" size={30} color={LGColors.primary} />
+            <LGIcon name="add-circle" size={18} color={LGColors.primary} style={{ marginStart: -4, marginBottom: 0 }} />
+          </View>
+        </TouchableGlass>
       </Appbar.Header>
 
       <View style={styles.summarySection}>
@@ -249,7 +256,7 @@ export default function ProductListScreen() {
           activeOutlineColor={LGColors.primary}
           textColor={LGColors.textPrimary}
           placeholderTextColor={LGColors.textMuted}
-          right={<TextInput.Icon icon="magnify" onPress={handleSearch} />}
+          right={<TextInput.Icon icon={() => <LGIcon name="magnify" size={22} color={LGColors.primary} />} onPress={handleSearch} />}
         />
       </View>
 
@@ -273,22 +280,21 @@ export default function ProductListScreen() {
         ListEmptyComponent={renderEmpty}
       />
 
-      <FAB
-        icon="plus"
-        style={styles.fab}
-        color={LGColors.textOnPrimary}
-        onPress={handleAddProduct}
-      />
-
       <Portal>
-        <Dialog visible={deleteDialogVisible} onDismiss={() => setDeleteDialogVisible(false)} style={{ borderRadius: 15 }}>
-          <Dialog.Title>确认删除</Dialog.Title>
+        <Dialog visible={deleteDialogVisible} onDismiss={() => setDeleteDialogVisible(false)} style={{ backgroundColor: LGColors.bgCardSolid, borderRadius: LGRadius.lg }}>
+          <Dialog.Title style={{ color: LGColors.textPrimary }}>确认删除</Dialog.Title>
           <Dialog.Content>
-            <Text>确定要删除商品 "{productToDelete?.name}" 吗？</Text>
+            <Text style={{ color: LGColors.textSecondary, fontSize: 14 }}>确定要删除商品 "{productToDelete?.name}" 吗？</Text>
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setDeleteDialogVisible(false)} disabled={deleting}>取消</Button>
-            <Button onPress={confirmDelete} loading={deleting} textColor={LGColors.error}>删除</Button>
+            <Button onPress={() => setDeleteDialogVisible(false)} disabled={deleting} textColor={LGColors.textMuted} labelStyle={{ marginHorizontal: 10 }}>取消</Button>
+            <Button 
+              onPress={confirmDelete} 
+              loading={deleting} 
+              textColor={LGColors.white} 
+              buttonColor={LGColors.error}
+              labelStyle={{ marginHorizontal: 25 }}
+            >删除</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -313,6 +319,11 @@ const styles = StyleSheet.create({
   appbar: {
     backgroundColor: LGColors.bgCardSolid,
     ...LGShadows.tab,
+  },
+  appbarAction: {
+    padding: 8,
+    marginRight: 0,
+    borderRadius: LGRadius.md,
   },
   appbarTitle: {
     fontSize: 18,
@@ -442,13 +453,6 @@ const styles = StyleSheet.create({
     color: LGColors.textMuted,
     textAlign: 'center',
     lineHeight: 20,
-  },
-  fab: {
-    position: 'absolute',
-    right: 16,
-    bottom: 16,
-    backgroundColor: LGColors.primary,
-    borderRadius: 28,
   },
   snackbar: {
     backgroundColor: LGColors.textPrimary,

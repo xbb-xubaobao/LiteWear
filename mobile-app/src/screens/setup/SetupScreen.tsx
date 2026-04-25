@@ -19,6 +19,7 @@ import { useAppConfig } from '../../config/ConfigProvider';
 import { isValidUrl, normalizeUrl } from '../../utils/barcode';
 import type { RootStackParamList } from '../../navigation/types';
 import { LGColors, LGRadius, LGTypography, LGShadows } from '@/theme/liquidGlass';
+import LGIcon from '@/components/LGIcon';
 
 type SetupNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Setup'>;
 
@@ -117,12 +118,17 @@ export default function SetupScreen() {
               activeOutlineColor={LGColors.primary}
               textColor={LGColors.textPrimary}
               placeholderTextColor={LGColors.textMuted}
-              left={<TextInput.Icon icon="web" color={LGColors.secondary} />}
+              left={<TextInput.Icon icon={() => <LGIcon name="web" size={22} color={LGColors.secondary} />} />}
               right={
                 serverUrl ? (
                   <TextInput.Icon
-                    icon={isValidUrl(serverUrl) ? 'check-circle' : 'alert-circle'}
-                    color={isValidUrl(serverUrl) ? LGColors.success : LGColors.error}
+                    icon={() => (
+                      <LGIcon
+                        name={isValidUrl(serverUrl) ? 'check-circle' : 'alert-circle'}
+                        size={22}
+                        color={isValidUrl(serverUrl) ? LGColors.success : LGColors.error}
+                      />
+                    )}
                   />
                 ) : null
               }

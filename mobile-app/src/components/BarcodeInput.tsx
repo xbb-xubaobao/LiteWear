@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { TextInput, HelperText } from 'react-native-paper';
 import { isValidBarcode } from '@/utils/barcode';
 import { LGColors, LGRadius } from '@/theme/liquidGlass';
+import LGIcon from '@/components/LGIcon';
 
 interface BarcodeInputProps {
   onSubmit: (barcode: string) => void;
@@ -62,21 +63,17 @@ export default function BarcodeInput({
         placeholderTextColor={LGColors.textMuted}
         left={
           <TextInput.Icon
-            icon="barcode-scan"
-            size={22}
-            color={LGColors.secondary}
+            icon={() => <LGIcon name="barcode-scan" size={22} color={LGColors.secondary} />}
           />
         }
         right={
           barcode ? (
             <TextInput.Icon
-              icon="close-circle"
-              size={20}
+              icon={() => <LGIcon name="close-circle" size={20} color={LGColors.textMuted} />}
               onPress={() => {
                 setBarcode('');
                 setShowError(false);
               }}
-              color={LGColors.textMuted}
             />
           ) : null
         }
