@@ -5,6 +5,7 @@ import {
   FlatList,
   Platform,
   RefreshControl,
+  TouchableOpacity,
 } from 'react-native';
 import {
   Appbar,
@@ -12,11 +13,8 @@ import {
   Button,
   ActivityIndicator,
   TextInput,
-  Portal,
-  Modal,
   Chip,
   Card,
-  Divider,
 } from 'react-native-paper';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -28,6 +26,7 @@ import { getTodayDateString } from '@/utils/format';
 import OrderCard from '@/components/OrderCard';
 import type { Order } from '@/types/order';
 import LGIcon from '@/components/LGIcon';
+import DatePicker from '@/components/DatePicker';
 import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
 
 export default function OrderListScreen() {
@@ -41,9 +40,8 @@ export default function OrderListScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const [showDatePicker, setShowDatePicker] = useState(false);
-  const [tempStartDate, setTempStartDate] = useState(getTodayDateString());
-  const [tempEndDate, setTempEndDate] = useState(getTodayDateString());
+  const [showStartDatePicker, setShowStartDatePicker] = useState(false);
+  const [showEndDatePicker, setShowEndDatePicker] = useState(false);
   const [totalSales, setTotalSales] = useState(0);
 
   const loadOrders = useCallback(async (reset = false) => {
@@ -118,10 +116,14 @@ export default function OrderListScreen() {
     loadOrders(true);
   }, [startDate, endDate]);
 
-  const handleApplyDateRange = () => {
-    setStartDate(tempStartDate);
-    setEndDate(tempEndDate);
-    setShowDatePicker(false);
+  const handleStartDateChange = (date: string) => {
+    setStartDate(date);
+    setShowStartDatePicker(false);
+  };
+
+  const handleEndDateChange = (date: string) => {
+    setEndDate(date);
+    setShowEndDatePicker(false);
   };
 
   const handleOrderPress = (order: Order) => {
@@ -174,73 +176,59 @@ export default function OrderListScreen() {
       </Appbar.Header>
 
       <Card mode="elevated" style={styles.filterCard}>
-        <View style={styles.filterHighlightLine} />
         <Card.Content style={styles.filterContent}>
-          <View style={styles.dateRow}>
+          <View style={styles.dateRangeContainer}>
             <View style={styles.dateInputWrapper}>
               <Text style={styles.dateLabel}>开始日期</Text>
-              <TextInput
-                mode="outlined"
-                value={startDate}
-                editable={false}
-                onPressIn={() => {
-                  setTempStartDate(startDate);
-                  setTempEndDate(endDate);
-                  setShowDatePicker(true);
-                }}
-                right={<TextInput.Icon icon={() => <LGIcon name="calendar" size={22} color={LGColors.primary} />} onPress={() => {
-                  setTempStartDate(startDate);
-                  setTempEndDate(endDate);
-                  setShowDatePicker(true);
-                }} />}
-                style={styles.dateInput}
-                outlineColor={LGColors.borderSubtle}
-                activeOutlineColor={LGColors.primary}
-                textColor={LGColors.textPrimary}
-              />
+              <TouchableOpacity
+                onPress={() => setShowStartDatePicker(true)}
+                activeOpacity={0.7}
+                style={styles.dateInputTouchable}
+              >
+                <View style={styles.dateInputInner}>
+                  <LGIcon name="calendar" size={18} color={LGColors.primary} />
+                  <Text style={styles.dateInputText}>{startDate}</Text>
+                </View>
+              </TouchableOpacity>
             </View>
-            <Text style={styles.dateSeparator}>~</Text>
+            <View style={styles.dateSeparatorWrapper}>
+              <View style={styles.dateDash} />
+            </View>
             <View style={styles.dateInputWrapper}>
               <Text style={styles.dateLabel}>结束日期</Text>
-              <TextInput
-                mode="outlined"
-                value={endDate}
-                editable={false}
-                onPressIn={() => {
-                  setTempStartDate(startDate);
-                  setTempEndDate(endDate);
-                  setShowDatePicker(true);
-                }}
-                right={<TextInput.Icon icon={() => <LGIcon name="calendar" size={22} color={LGColors.primary} />} onPress={() => {
-                  setTempStartDate(startDate);
-                  setTempEndDate(endDate);
-                  setShowDatePicker(true);
-                }} />}
-                style={styles.dateInput}
-                outlineColor={LGColors.borderSubtle}
-                activeOutlineColor={LGColors.primary}
-                textColor={LGColors.textPrimary}
-              />
+              <TouchableOpacity
+                onPress={() => setShowEndDatePicker(true)}
+                activeOpacity={0.7}
+                style={styles.dateInputTouchable}
+              >
+                <View style={styles.dateInputInner}>
+                  <LGIcon name="calendar" size={18} color={LGColors.primary} />
+                  <Text style={styles.dateInputText}>{endDate}</Text>
+                </View>
+              </TouchableOpacity>
             </View>
           </View>
-          <Button
-            mode="contained"
-            onPress={() => loadOrders(true)}
-            icon="magnify"
-            style={styles.queryBtn}
-            loading={loading}
-            buttonColor={LGColors.primary}
-            textColor="#FFFFFF"
-          >
-            查询
-          </Button>
+          <View style={styles.queryBtnWrapper}>
+            <Button
+              mode="contained"
+              onPress={() => loadOrders(true)}
+              icon="magnify"
+              style={styles.queryBtn}
+              loading={loading}
+              buttonColor={LGColors.primary}
+              textColor="#FFFFFF"
+              contentStyle={styles.queryBtnContent}
+            >
+              搜索订单
+            </Button>
+          </View>
         </Card.Content>
       </Card>
 
       {orders.length > 0 && (
         <View style={styles.summaryRow}>
           <Text style={styles.summaryText}>共 {orders.length} 笔订单</Text>
-          <Chip mode="flat" compact style={styles.totalChip} textStyle={{ color: LGColors.secondary }}>
+          <Chip mode="flat" compact style={styles.totalChip} textStyle={{ color: LGColors.primary, lineHeight: 12 }}>
             合计 {totalSales.toFixed(2)} 元
           </Chip>
         </View>
@@ -272,66 +260,21 @@ export default function OrderListScreen() {
         />
       )}
 
-      <Portal>
-        <Modal
-          visible={showDatePicker}
-          onDismiss={() => setShowDatePicker(false)}
-          contentContainerStyle={styles.modalContainer}
-        >
-          <Text style={styles.modalTitle}>选择日期范围</Text>
-          <View style={styles.modalDateSection}>
-            <Text style={styles.modalDateLabel}>开始日期</Text>
-            <View style={styles.modalDateButtons}>
-              {[0, 7, 30].map((days) => {
-                const d = new Date();
-                d.setDate(d.getDate() - days);
-                const dateStr = d.toISOString().split('T')[0];
-                return (
-                  <Chip
-                    key={days}
-                    selected={tempStartDate === dateStr}
-                    onPress={() => setTempStartDate(dateStr)}
-                    style={styles.modalChip}
-                    selectedColor={LGColors.primary}
-                  >
-                    {days === 0 ? '今天' : `${days}天前`}
-                  </Chip>
-                );
-              })}
-            </View>
-          </View>
-          <View style={styles.modalDateSection}>
-            <Text style={styles.modalDateLabel}>结束日期</Text>
-            <View style={styles.modalDateButtons}>
-              {[0, 1, 7].map((days) => {
-                const d = new Date();
-                d.setDate(d.getDate() - days);
-                const dateStr = d.toISOString().split('T')[0];
-                return (
-                  <Chip
-                    key={days}
-                    selected={tempEndDate === dateStr}
-                    onPress={() => setTempEndDate(dateStr)}
-                    style={styles.modalChip}
-                    selectedColor={LGColors.primary}
-                  >
-                    {days === 0 ? '今天' : days === 1 ? '昨天' : '7天前'}
-                  </Chip>
-                );
-              })}
-            </View>
-          </View>
-          <Divider style={styles.modalDivider} />
-          <View style={styles.modalActions}>
-            <Button mode="outlined" onPress={() => setShowDatePicker(false)} style={styles.modalBtn} textColor={LGColors.textMuted}>
-              取消
-            </Button>
-            <Button mode="contained" onPress={handleApplyDateRange} style={styles.modalBtn} buttonColor={LGColors.primary} textColor="#FFFFFF">
-              确定
-            </Button>
-          </View>
-        </Modal>
-      </Portal>
+      <DatePicker
+        visible={showStartDatePicker}
+        value={startDate}
+        onChange={handleStartDateChange}
+        onClose={() => setShowStartDatePicker(false)}
+        title="选择开始日期"
+      />
+
+      <DatePicker
+        visible={showEndDatePicker}
+        value={endDate}
+        onChange={handleEndDateChange}
+        onClose={() => setShowEndDatePicker(false)}
+        title="选择结束日期"
+      />
     </View>
   );
 }
@@ -357,63 +300,84 @@ const styles = StyleSheet.create({
     margin: 12,
     marginBottom: 0,
     backgroundColor: LGColors.bgCardSolid,
-    borderColor: LGColors.borderSubtle,
+    borderColor: LGColors.border,
     borderWidth: 1,
     borderRadius: LGRadius.lg,
+    overflow: 'hidden',
     ...LGShadows.card,
   },
-  filterHighlightLine: {
-    height: 1,
-    backgroundColor: LGColors.glassHighlight,
-    borderTopLeftRadius: LGRadius.lg,
-    borderTopRightRadius: LGRadius.lg,
-  },
   filterContent: {
-    paddingVertical: 8,
+    paddingTop: 8,
+    paddingBottom: 12,
   },
-  dateRow: {
+  dateRangeContainer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 8,
+    gap: 6,
   },
   dateInputWrapper: {
     flex: 1,
   },
   dateLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-    color: LGColors.primary,
-    marginBottom: 4,
-    textTransform: 'uppercase',
-  },
-  dateInput: {
-    backgroundColor: LGColors.bgInput,
-  },
-  dateSeparator: {
-    fontSize: 18,
-    color: LGColors.textMuted,
-    paddingBottom: 8,
+    fontSize: 12,
     fontWeight: '600',
+    color: LGColors.textSecondary,
+    marginBottom: 4,
+    marginLeft: 10,
+  },
+  dateInputTouchable: {
+    backgroundColor: LGColors.bgInput,
+    borderRadius: LGRadius.md,
+    borderWidth: 1,
+    borderColor: LGColors.border,
+    overflow: 'hidden',
+  },
+  dateInputInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  dateInputText: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: LGColors.textPrimary,
+  },
+  dateSeparatorWrapper: {
+    paddingBottom: 10,
+    alignItems: 'center',
+  },
+  dateDash: {
+    width: 12,
+    height: 2,
+    backgroundColor: LGColors.borderStrong,
+    borderRadius: 1,
+  },
+  queryBtnWrapper: {
+    marginTop: 10,
   },
   queryBtn: {
-    marginTop: 12,
     borderRadius: LGRadius.pill,
+    backgroundColor: LGColors.primary,
+  },
+  queryBtnContent: {
+    paddingVertical: 0,
   },
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
+    alignItems: 'flex-end',
+    paddingHorizontal: 24,
     paddingVertical: 8,
   },
   summaryText: {
-    fontSize: 13,
-    color: LGColors.textMuted,
-    fontWeight: '600',
+    fontSize: 14,
+    color: LGColors.textPrimary,
+    fontWeight: '700',
   },
   totalChip: {
-    backgroundColor: LGColors.iridescentBlue,
+    backgroundColor: LGColors.chipPrimary,
   },
   loadingContainer: {
     flex: 1,
@@ -426,7 +390,7 @@ const styles = StyleSheet.create({
     color: LGColors.textMuted,
   },
   listContent: {
-    paddingVertical: 8,
+    paddingVertical: 0,
     flexGrow: 1,
   },
   emptyContainer: {
@@ -462,54 +426,5 @@ const styles = StyleSheet.create({
   },
   loadMoreBtn: {
     marginVertical: 8,
-  },
-  modalContainer: {
-    backgroundColor: LGColors.bgCardSolid,
-    padding: 20,
-    margin: 20,
-    borderRadius: LGRadius.lg,
-    borderWidth: 1,
-    borderColor: LGColors.borderSubtle,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    marginBottom: 16,
-    textAlign: 'center',
-    color: LGColors.textPrimary,
-    letterSpacing: 0.5,
-  },
-  modalDateSection: {
-    marginBottom: 12,
-  },
-  modalDateLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 1,
-    marginBottom: 8,
-    color: LGColors.secondary,
-    textTransform: 'uppercase',
-  },
-  modalDateButtons: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  modalChip: {
-    marginBottom: 4,
-  },
-  modalDivider: {
-    marginVertical: 12,
-    backgroundColor: LGColors.borderSubtle,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 12,
-  },
-  modalBtn: {
-    minWidth: 80,
-    borderRadius: LGRadius.pill,
-    borderColor: LGColors.border,
   },
 });

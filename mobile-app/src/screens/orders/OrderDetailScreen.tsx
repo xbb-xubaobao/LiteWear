@@ -22,6 +22,7 @@ import { getAllOfflineOrders, parseOfflineOrder } from '@/db/queries';
 import { formatCurrency, formatDateTime } from '@/utils/format';
 import type { Order, OrderItem, PriceAdjustment } from '@/types/order';
 import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
+import LGIcon from '@/components/LGIcon';
 
 type OrderDetailRouteProp = RouteProp<OrdersStackParamList, 'OrderDetail'>;
 
@@ -78,8 +79,11 @@ export default function OrderDetailScreen() {
           <Appbar.Content title="订单详情" titleStyle={styles.headerTitle} />
         </Appbar.Header>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={LGColors.primary} />
-          <Text style={styles.loadingText}>加载中...</Text>
+          <View style={styles.loadingIconWrapper}>
+            <LGIcon name="receipt-long" size={48} color={LGColors.primary} />
+          </View>
+          <ActivityIndicator size="large" color={LGColors.primary} style={styles.spinner} />
+          <Text style={styles.loadingText}>正在加载订单详情...</Text>
         </View>
       </View>
     );
@@ -93,21 +97,28 @@ export default function OrderDetailScreen() {
           <Appbar.Content title="订单详情" titleStyle={styles.headerTitle} />
         </Appbar.Header>
         <View style={styles.errorContainer}>
-          <View style={styles.errorCircle}>
-            <Text style={styles.errorIconText}>!</Text>
+          <View style={styles.errorIconWrapper}>
+            <LGIcon name="warning" size={40} color={LGColors.error} />
           </View>
+          <Text style={styles.errorTitle}>加载失败</Text>
           <Text style={styles.errorText}>{error || '订单不存在'}</Text>
+          <View style={styles.errorAction}>
+            <Text style={styles.errorActionText} onPress={loadOrderDetail}>点击重试</Text>
+          </View>
         </View>
       </View>
     );
   }
 
-  const paymentStatusColor =
-    order.payment_status === '已确认' || order.payment_status === 'completed'
-      ? LGColors.success
-      : order.payment_status === 'pending'
-        ? LGColors.warning
-        : LGColors.textMuted;
+  const paymentStatusConfig = (() => {
+    const statusMap: Record<string, { color: string; label: string; bg: string }> = {
+      '已确认': { color: LGColors.success, label: '已确认', bg: LGColors.successLight },
+      completed: { color: LGColors.success, label: '已完成', bg: LGColors.successLight },
+      pending: { color: LGColors.warning, label: '待支付', bg: LGColors.warningLight },
+    };
+    const config = statusMap[order.payment_status || ''];
+    return config || { color: LGColors.textMuted, label: order.payment_status || '未知', bg: LGColors.bgSurface };
+  })();
 
   const itemsSubtotal = order.items?.reduce(
     (sum, item) => sum + item.subtotal,
@@ -129,51 +140,102 @@ export default function OrderDetailScreen() {
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <View style={[styles.cardAccent, { backgroundColor: LGColors.primary }]} />
+            <LGIcon name="receipt-long" size={18} color={LGColors.primary} style={styles.cardHeaderIcon} />
             <Text style={styles.sectionTitle}>订单信息</Text>
           </View>
           <Divider style={styles.divider} />
 
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>订单号</Text>
+            <View style={styles.infoLabelWrapper}>
+              <LGIcon name="hash" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+              <Text style={styles.infoLabel}>订单号</Text>
+            </View>
             <Text style={styles.infoValue}>{order.order_no || '-'}</Text>
           </View>
 
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>下单时间</Text>
+            <View style={styles.infoLabelWrapper}>
+              <LGIcon name="calendar-clock" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+              <Text style={styles.infoLabel}>下单时间</Text>
+            </View>
             <Text style={styles.infoValue}>
               {order.created_at ? formatDateTime(order.created_at) : '-'}
             </Text>
           </View>
 
+          {order.customer_name && (
+            <View style={styles.infoRow}>
+              <View style={styles.infoLabelWrapper}>
+                <LGIcon name="person" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+                <Text style={styles.infoLabel}>客户名</Text>
+              </View>
+              <Text style={styles.infoValue}>{order.customer_name}</Text>
+            </View>
+          )}
+
+          {order.contact_phone && (
+            <View style={styles.infoRow}>
+              <View style={styles.infoLabelWrapper}>
+                <LGIcon name="phone" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+                <Text style={styles.infoLabel}>联系方式</Text>
+              </View>
+              <Text style={styles.infoValue}>{order.contact_phone}</Text>
+            </View>
+          )}
+
+          {order.express_no && (
+            <View style={styles.infoRow}>
+              <View style={styles.infoLabelWrapper}>
+                <LGIcon name="package" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+                <Text style={styles.infoLabel}>快递单号</Text>
+              </View>
+              <Text style={styles.infoValue}>{order.express_no}</Text>
+            </View>
+          )}
+
+          {order.remarks && (
+            <View style={styles.infoRow}>
+              <View style={styles.infoLabelWrapper}>
+                <LGIcon name="information" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+                <Text style={styles.infoLabel}>备注</Text>
+              </View>
+              <Text style={[styles.infoValue]} numberOfLines={2}>
+                {order.remarks}
+              </Text>
+            </View>
+          )}
+
           {order.created_by && (
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>创建人</Text>
+              <View style={styles.infoLabelWrapper}>
+                <LGIcon name="user" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+                <Text style={styles.infoLabel}>创建人</Text>
+              </View>
               <Text style={styles.infoValue}>{order.created_by}</Text>
             </View>
           )}
 
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>支付状态</Text>
-            <Chip
-              mode="outlined"
-              compact
-              textStyle={[styles.statusText, { color: paymentStatusColor }]}
-              style={[styles.statusChip, { borderColor: paymentStatusColor }]}
-            >
-              {order.payment_status || '未知'}
-            </Chip>
+          <View style={[styles.infoRow, { marginBottom: -6 }]}>
+            <View style={styles.infoLabelWrapper}>
+              <LGIcon name="payment" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+              <Text style={styles.infoLabel}>支付状态</Text>
+            </View>
+            <View style={[styles.statusChip, { backgroundColor: paymentStatusConfig.bg }]}>
+              <Text style={[styles.statusText, { color: paymentStatusConfig.color }]}>
+                {paymentStatusConfig.label}
+              </Text>
+            </View>
           </View>
         </View>
 
-        <View style={styles.card}>
+        <View style={[styles.card, { paddingBottom: 10 }]}>
           <View style={styles.cardHeader}>
-            <View style={[styles.cardAccent, { backgroundColor: LGColors.secondary }]} />
+            <LGIcon name="shopping-bag" size={18} color={LGColors.secondary} style={styles.cardHeaderIcon} />
             <Text style={styles.sectionTitle}>
               商品明细 ({order.items?.length || 0} 件)
             </Text>
           </View>
-          <Divider style={styles.divider} />
+          <Divider style={[styles.divider, { marginBottom: 5 }]} />
 
           {order.items?.map((item, index) => (
             <React.Fragment key={item.id || index}>
@@ -188,22 +250,37 @@ export default function OrderDetailScreen() {
                   </Text>
                   {(item.style_no || item.size || item.color) && (
                     <View style={styles.itemChips}>
-                      {[item.style_no, item.size, item.color].filter(Boolean).map((s, i) => (
-                        <View key={i} style={styles.itemChip}>
-                          <Text style={styles.itemChipText}>{s}</Text>
+                      {item.style_no && (
+                        <View style={[styles.itemChip, styles.itemChipStyle]}>
+                          <Text style={[styles.itemChipText, styles.itemChipTextStyle]}>{item.style_no}</Text>
                         </View>
-                      ))}
+                      )}
+                      {item.size && (
+                        <View style={[styles.itemChip, styles.itemChipSize]}>
+                          <Text style={[styles.itemChipText, styles.itemChipTextSize]}>{item.size}</Text>
+                        </View>
+                      )}
+                      {item.color && (
+                        <View style={[styles.itemChip, styles.itemChipColor]}>
+                          <Text style={[styles.itemChipText, styles.itemChipTextColor]}>{item.color}</Text>
+                        </View>
+                      )}
                     </View>
                   )}
                 </View>
+
                 <View style={styles.itemPricing}>
-                  <Text style={styles.itemQuantity}>x{item.quantity}</Text>
-                  <Text style={styles.itemPrice}>
+                  <View style={styles.itemQuantityBadge}>
+                    <Text style={styles.itemQuantityText}>×{item.quantity}</Text>
+                  </View>
+                   <Text style={styles.itemUnitPrice}>
                     {formatCurrency(item.unit_price)}
                   </Text>
-                  <Text style={styles.itemSubtotal}>
-                    {formatCurrency(item.subtotal)}
-                  </Text>
+                  <View style={styles.itemSubtotalWrapper}>
+                    <Text style={styles.itemSubtotal}>
+                      {formatCurrency(item.subtotal)}
+                    </Text>
+                  </View>
                 </View>
               </View>
             </React.Fragment>
@@ -213,7 +290,7 @@ export default function OrderDetailScreen() {
         {order.adjustments && order.adjustments.length > 0 && (
           <View style={styles.card}>
             <View style={styles.cardHeader}>
-              <View style={[styles.cardAccent, { backgroundColor: LGColors.accent }]} />
+              <LGIcon name="price-change" size={18} color={LGColors.accent} style={styles.cardHeaderIcon} />
               <Text style={styles.sectionTitle}>
                 价格调整 ({order.adjustments.length} 条)
               </Text>
@@ -229,7 +306,7 @@ export default function OrderDetailScreen() {
                       mode="outlined"
                       compact
                       style={styles.adjustmentTypeChip}
-                      textStyle={{ color: LGColors.accent, fontSize: 10, lineHeight: 14 }}
+                      textStyle={{ color: LGColors.accent, fontSize: 12, lineHeight: 12 }}
                     >
                       {adj.adjustment_type === 'single_item' ? '单品调价' : '整单优惠'}
                     </Chip>
@@ -257,7 +334,7 @@ export default function OrderDetailScreen() {
         <View style={[styles.card, styles.summaryCard]}>
           <View style={styles.summaryHighlight} />
           <View style={styles.cardHeader}>
-            <View style={[styles.cardAccent, { backgroundColor: LGColors.secondary }]} />
+            <LGIcon name="currency-yuan" size={18} color={LGColors.primary} style={styles.cardHeaderIcon} />
             <Text style={styles.sectionTitle}>订单合计</Text>
           </View>
           <Divider style={styles.divider} />
@@ -323,10 +400,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  loadingIconWrapper: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: LGColors.iridescentPurple,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  spinner: {
+    marginTop: 8,
+  },
   loadingText: {
     marginTop: 12,
     fontSize: 14,
     color: LGColors.textMuted,
+    fontWeight: '500',
   },
   errorContainer: {
     flex: 1,
@@ -334,23 +424,38 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
   },
-  errorCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: LGColors.iridescentPink,
-    borderWidth: 2,
-    borderColor: LGColors.error,
+  errorIconWrapper: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: LGColors.errorLight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 16,
   },
-  errorIconText: { fontSize: 28, color: LGColors.error, fontWeight: '900' },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: LGColors.textPrimary,
+    marginBottom: 8,
+  },
   errorText: {
-    fontSize: 16,
-    color: LGColors.error,
+    fontSize: 14,
+    color: LGColors.textSecondary,
     textAlign: 'center',
+    marginBottom: 20,
+    lineHeight: 20,
+  },
+  errorAction: {
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: LGRadius.pill,
+    backgroundColor: LGColors.primary,
+  },
+  errorActionText: {
+    fontSize: 14,
     fontWeight: '600',
+    color: LGColors.textOnPrimary,
   },
   card: {
     backgroundColor: LGColors.bgCard,
@@ -358,7 +463,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: LGColors.glassBorder,
     padding: 16,
-    marginBottom: 12,
+    paddingVertical: 14,
+    marginBottom: 16,
     ...LGShadows.card,
   },
   cardHeader: {
@@ -366,11 +472,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
   },
-  cardAccent: {
-    width: 4,
-    height: 18,
-    borderRadius: 2,
-    marginRight: 10,
+  cardHeaderIcon: {
+    marginRight: 5,
   },
   summaryCard: {
     borderColor: LGColors.glassBorder,
@@ -391,14 +494,22 @@ const styles = StyleSheet.create({
     color: LGColors.textPrimary,
   },
   divider: {
-    marginBottom: 12,
+    height: 1,
+    marginVertical: 7,
     backgroundColor: LGColors.borderSubtle,
   },
   infoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: 4,
+  },
+  infoLabelWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  infoLabelIcon: {
+    marginRight: 6,
   },
   infoLabel: {
     fontSize: 14,
@@ -408,72 +519,117 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: LGColors.textPrimary,
     fontWeight: '600',
+    flexShrink: 1,
   },
   statusChip: {
-    height: 24,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: LGRadius.pill,
   },
   statusText: {
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.2,
   },
   itemRow: {
     flexDirection: 'row',
-    paddingVertical: 8,
+    paddingVertical: 6,
+    alignItems: 'flex-start',
+  },
+  itemRight: {
+    justifyContent: 'flex-start',
+  },
+  itemQuantityBadge: {
+    backgroundColor: LGColors.chipPrimary,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: LGRadius.sm,
+    minWidth: 36,
+    alignItems: 'center',
+  },
+  itemQuantityText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: LGColors.primary,
+    letterSpacing: 0.3,
   },
   itemInfo: {
     flex: 1,
-    marginRight: 12,
+    marginStart: 2,
   },
   itemName: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
     color: LGColors.textPrimary,
-    marginBottom: 2,
+    marginBottom: 4,
+    letterSpacing: -0.1,
   },
   itemBarcode: {
-    fontSize: 12,
+    fontSize: 11,
     color: LGColors.textMuted,
-    marginBottom: 4,
+    marginBottom: 6,
+    fontFamily: 'monospace',
+    letterSpacing: 0.5,
   },
   itemChips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 4,
+    marginStart: -4,
   },
   itemChip: {
-    backgroundColor: LGColors.iridescentBlue,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: LGRadius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: LGRadius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemChipStyle: {
+    backgroundColor: LGColors.chipPurple,
+  },
+  itemChipTextStyle: {
+    fontSize: 13,
+    color: LGColors.primary,
+  },
+  itemChipSize: {
+    backgroundColor: LGColors.chipSecondary,
+  },
+  itemChipTextSize: {
+    color: LGColors.secondaryDark,
+  },
+  itemChipColor: {
+    backgroundColor: LGColors.chipAccent,
+  },
+  itemChipTextColor: {
+    color: LGColors.accentDark,
   },
   itemChipText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
-    color: LGColors.secondary,
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
   },
   itemPricing: {
     alignItems: 'flex-end',
-    minWidth: 80,
+    minWidth: 72,
   },
-  itemQuantity: {
+  itemUnitPrice: {
     fontSize: 12,
-    color: LGColors.primary,
-    fontWeight: '700',
-    marginBottom: 2,
-  },
-  itemPrice: {
-    fontSize: 12,
+    marginTop: 5,
+    marginEnd: 3,
     color: LGColors.textMuted,
-    marginBottom: 2,
+  },
+  itemSubtotalWrapper: {
+    alignItems: 'flex-end',
   },
   itemSubtotal: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '800',
     color: LGColors.textPrimary,
+    letterSpacing: -0.2,
   },
   itemDivider: {
-    marginVertical: 4,
+    height: 1,
+    marginVertical: 6,
     backgroundColor: LGColors.borderSubtle,
   },
   adjustmentRow: {
@@ -501,16 +657,16 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   adjustmentOriginal: {
-    fontSize: 13,
+    fontSize: 16,
     color: LGColors.textMuted,
     textDecorationLine: 'line-through',
   },
   adjustmentArrow: {
-    fontSize: 14,
+    fontSize: 17,
     color: LGColors.textMuted,
   },
   adjustmentNew: {
-    fontSize: 14,
+    fontSize: 17,
     fontWeight: '700',
     color: LGColors.success,
   },
@@ -518,7 +674,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: 2,
   },
   summaryLabel: {
     fontSize: 14,
@@ -533,7 +689,8 @@ const styles = StyleSheet.create({
     color: LGColors.error,
   },
   summaryDivider: {
-    marginVertical: 8,
+    height: 1,
+    marginVertical: 6,
     backgroundColor: LGColors.borderSubtle,
   },
   finalLabel: {
@@ -543,8 +700,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   finalValue: {
-    fontSize: 24,
-    fontWeight: '800',
+    fontSize: 28,
+    fontWeight: '900',
     color: LGColors.primary,
+    letterSpacing: -0.5,
   },
 });

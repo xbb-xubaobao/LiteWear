@@ -284,6 +284,37 @@ npx expo start
 
 ## 更新日志
 
+### v1.3.4 (2026-04-28)
+
+**移动端 - 新增 DatePicker 组件**:
+- 新增独立 `DatePicker.tsx` 组件
+- 支持单个日期选择，替代原有的 Modal 日期选择器
+- 独立的开始/结束日期选择器
+
+**移动端 - Order 类型扩展**:
+- `order.ts` 新增客户信息字段：`customer_name`、`express_no`、`contact_phone`、`remarks`
+- 支持订单关联客户姓名、快递单号、联系电话、备注信息
+
+**移动端 (OrderListScreen)**:
+- 日期筛选器重构，用独立 DatePicker 组件替代 Modal
+- 样式全面优化：日期标签、输入框、按钮布局调整
+- 移除 modalContainer/modalTitle/modalDateSection 等废弃样式
+
+**移动端 (OrderDetailScreen)**:
+- 订单详情样式全面重构
+- 商品信息区域优化：款号/颜色/尺码标签样式改进
+- 价格显示优化：原价划线、新价格突出显示
+- 分隔线高度统一调整为1px
+- 订单汇总区域字体加粗放大
+
+**移动端 - 日期格式化优化**:
+- `format.ts` 的 `formatDateTime()` 和 `formatTimestamp()` 新增 `hour12: false`
+- 统一使用24小时制显示时间
+
+**移动端 (LGIcon/OrderCard)**:
+- LGIcon 组件样式改进
+- OrderCard 组件样式优化
+
 ### v1.3.3 (2026-04-24)
 
 **后端**:

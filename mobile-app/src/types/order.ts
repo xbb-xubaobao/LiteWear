@@ -25,11 +25,14 @@ export interface Order {
   payment_status: string;
   created_at?: string;
   created_by?: string;
-  synced?: number; // 0 = pending, 1 = synced
+  synced?: number;
   adjustments?: PriceAdjustment[];
-  // For offline tracking
   local_id?: string;
   created_timestamp?: number;
+  customer_name?: string;
+  express_no?: string;
+  contact_phone?: string;
+  remarks?: string;
 }
 
 export interface PriceAdjustment {

@@ -17,6 +17,7 @@ export function formatDateTime(dateStr: string | null | undefined): string {
       day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
+      hour12: false,
     });
   } catch {
     return dateStr;
@@ -47,6 +48,7 @@ export function formatTimestamp(ts: number): string {
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    hour12: false,
   });
 }
 
