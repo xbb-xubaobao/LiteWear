@@ -19,6 +19,7 @@ export interface Order {
   order_no?: string;
   items: OrderItem[];
   item_count?: number;
+  total_quantity?: number;
   total_amount: number;
   discount_amount: number;
   final_amount: number;

@@ -11,11 +11,18 @@ export interface CartItem extends OrderItem {
   stock_quantity: number;
 }
 
+export interface PriceAdjustmentRecord {
+  product_id: number;
+  original_price: number;
+  adjusted_price: number;
+}
+
 interface CartState {
   items: CartItem[];
   discountType: 'none' | 'percentage' | 'fixed';
   discountValue: number;
-  
+  priceAdjustments: PriceAdjustmentRecord[];
+
   // Actions
   addItem: (product: ProductType, quantity?: number) => void;
   removeItem: (productId: number) => void;
@@ -23,20 +30,22 @@ interface CartState {
   updateItemPrice: (productId: number, newPrice: number) => void;
   setDiscount: (type: 'none' | 'percentage' | 'fixed', value: number) => void;
   clearCart: () => void;
-  
+
   // Computed
   totalAmount: () => number;
   discountAmount: () => number;
   finalAmount: () => number;
   itemCount: () => number;
   isEmpty: () => boolean;
-  getItemsForSubmission: () => Array<{ product_id: number; quantity: number; unit_price: number; subtotal: number; barcode: string }>;
+  getItemsForSubmission: () => Array<{ product_id: number; quantity: number; unit_price: number; subtotal: number; barcode: string; original_price: number }>;
+  getPriceAdjustments: () => PriceAdjustmentRecord[];
 }
 
 export const useCartStore = create<CartState>((set, get) => ({
   items: [],
   discountType: 'none',
   discountValue: 0,
+  priceAdjustments: [],
 
   addItem: (product, quantity = 1) => {
     set((state) => {
@@ -89,13 +98,33 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   updateItemPrice: (productId, newPrice) => {
-    set((state) => ({
-      items: state.items.map(item =>
-        item.product_id === productId
-          ? { ...item, unit_price: newPrice, subtotal: newPrice * item.quantity }
-          : item
-      ),
-    }));
+    const item = get().items.find(i => i.product_id === productId);
+    if (!item) return;
+
+    const originalPrice = item.original_price;
+    set((state) => {
+      let updatedAdjustments = [...state.priceAdjustments];
+
+      if (Math.abs(newPrice - originalPrice) > 0.01) {
+        const existIndex = updatedAdjustments.findIndex(a => a.product_id === productId);
+        if (existIndex >= 0) {
+          updatedAdjustments[existIndex] = { product_id: productId, original_price: originalPrice, adjusted_price: newPrice };
+        } else {
+          updatedAdjustments.push({ product_id: productId, original_price: originalPrice, adjusted_price: newPrice });
+        }
+      } else {
+        updatedAdjustments = updatedAdjustments.filter(a => a.product_id !== productId);
+      }
+
+      return {
+        items: state.items.map(item =>
+          item.product_id === productId
+            ? { ...item, unit_price: newPrice, subtotal: newPrice * item.quantity }
+            : item
+        ),
+        priceAdjustments: updatedAdjustments,
+      };
+    });
   },
 
   setDiscount: (type, value) => {
@@ -103,7 +132,7 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   clearCart: () => {
-    set({ items: [], discountType: 'none', discountValue: 0 });
+    set({ items: [], discountType: 'none', discountValue: 0, priceAdjustments: [] });
   },
 
   totalAmount: () => {
@@ -139,6 +168,11 @@ export const useCartStore = create<CartState>((set, get) => ({
       unit_price: item.unit_price,
       subtotal: item.subtotal,
       barcode: item.barcode,
+      original_price: item.original_price,
     }));
+  },
+
+  getPriceAdjustments: () => {
+    return get().priceAdjustments;
   },
 }));

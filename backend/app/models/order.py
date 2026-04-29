@@ -38,6 +38,7 @@ class Order(db.Model):
 
     def to_dict(self, include_details=False):
         """转换为字典"""
+        total_quantity = sum(detail.quantity for detail in self.order_details)
         result = {
             'id': self.id,
             'order_no': self.order_no,
@@ -59,6 +60,7 @@ class Order(db.Model):
             'created_by': self.created_by,
             'synced': self.synced,
             'item_count': len(self.order_details),
+            'total_quantity': total_quantity,
         }
 
         if include_details:

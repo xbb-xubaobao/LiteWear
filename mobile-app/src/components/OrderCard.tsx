@@ -39,12 +39,9 @@ export default function OrderCard({ order, onPress }: OrderCardProps) {
 
   const displayOrderNo = order.order_no || order.local_id || '-';
 
-  const skuCount = order.item_count || order.items?.length || 0;
+  const skuCount = order.item_count || 0;
 
-  const totalQuantity = useMemo(() => {
-    if (!order.items?.length) return skuCount;
-    return order.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
-  }, [order.items, skuCount]);
+  const totalQuantity = order.total_quantity || skuCount;
 
   const formattedDate = useMemo(() => {
     if (order.created_at) return formatDateTime(order.created_at);

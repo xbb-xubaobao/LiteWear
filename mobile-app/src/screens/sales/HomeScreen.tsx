@@ -175,12 +175,14 @@ export default function HomeScreen() {
     try {
       const operatorName = await getOperatorName();
       const orderItems = getItemsForSubmission();
+      const priceAdjustments = useCartStore.getState().getPriceAdjustments();
       if (isConnected) {
         await createOrder({
           items: orderItems,
           total_amount: totalAmount,
           discount_amount: discountAmount,
           final_amount: finalAmount,
+          price_adjustments: priceAdjustments,
           created_by: operatorName,
           customer_name: customerName,
           express_no: expressNo,

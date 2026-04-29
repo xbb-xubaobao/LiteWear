@@ -20,10 +20,16 @@ export interface CreateOrderPayload {
     unit_price: number;
     subtotal: number;
     barcode: string;
+    original_price: number;
   }>;
   total_amount: number;
   discount_amount: number;
   final_amount: number;
+  price_adjustments: Array<{
+    product_id: number;
+    original_price: number;
+    adjusted_price: number;
+  }>;
   created_by: string;
   customer_name?: string;
   express_no?: string;

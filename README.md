@@ -284,6 +284,31 @@ npx expo start
 
 ## 更新日志
 
+### v1.3.5 (2026-04-28)
+
+**后端 - 订单服务重构，支持单品改价记录**:
+- `OrderService.create_order()` 重构，支持单品改价调整
+- 新增 `price_adjustments` 参数，单品改价单独记录折扣金额
+- 计算逻辑：总折扣 = 整单折扣 + 单品改价差值合计
+- `Order.to_dict()` 新增 `total_quantity` 字段（订单商品总件数）
+- 单品改价记录到 `order_price_adjustments` 表（adjustment_type: '单品改价'）
+- 整单折扣记录调整：记录整单优惠金额
+
+**移动端 - 购物车价格调整机制重构**:
+- `useCartStore` 新增 `priceAdjustments` 状态
+- `updateItemPrice` 方法重构：改价时同步更新 `priceAdjustments` 记录
+- 新增 `getItemsForSubmission` 返回 `original_price` 字段
+- 新增 `getPriceAdjustments()` 方法获取价格调整记录
+- `clearCart` 时清空 `priceAdjustments`
+
+**移动端 - 订单提交重构**:
+- `HomeScreen` 提交订单时传递 `price_adjustments` 参数
+- `sales.ts` 接口参数支持 `price_adjustments`
+- `Order` 类型新增 `total_quantity` 字段
+
+**移动端 (OrderDetailScreen)**:
+- 显示订单商品总件数 `totalQuantity`（而非商品种类数）
+
 ### v1.3.4 (2026-04-28)
 
 **移动端 - 新增 DatePicker 组件**:

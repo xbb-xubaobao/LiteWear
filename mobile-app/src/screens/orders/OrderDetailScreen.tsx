@@ -125,6 +125,11 @@ export default function OrderDetailScreen() {
     0
   ) || 0;
 
+  const totalQuantity = order.items?.reduce(
+    (sum, item) => sum + (item.quantity || 0),
+    0
+  ) || 0;
+
   return (
     <View style={styles.container}>
       <Appbar.Header style={styles.header}>
@@ -232,7 +237,7 @@ export default function OrderDetailScreen() {
           <View style={styles.cardHeader}>
             <LGIcon name="shopping-bag" size={18} color={LGColors.secondary} style={styles.cardHeaderIcon} />
             <Text style={styles.sectionTitle}>
-              商品明细 ({order.items?.length || 0} 件)
+              商品明细 ({totalQuantity} 件)
             </Text>
           </View>
           <Divider style={[styles.divider, { marginBottom: 5 }]} />

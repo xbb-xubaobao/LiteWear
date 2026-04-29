@@ -44,18 +44,19 @@ class OrderService:
             return False, f'扫码识别失败: {str(e)}'
 
     @staticmethod
-    def create_order(items, discount_amount=0, created_by=None, customer_name=None, express_no=None, contact_phone=None, remarks=None):
+    def create_order(items, discount_amount=0, created_by=None, customer_name=None, express_no=None, contact_phone=None, remarks=None, price_adjustments=None):
         """
         创建销售订单
 
         Args:
-            items: 商品列表 [{'product_id': 1, 'quantity': 2, 'unit_price': 100}, ...]
-            discount_amount: 优惠金额
+            items: 商品列表 [{'product_id': 1, 'quantity': 2, 'unit_price': 100, 'original_price': 100}, ...]
+            discount_amount: 整单优惠金额
             created_by: 操作员
             customer_name: 客户名
             express_no: 快递单号
             contact_phone: 联系方式
             remarks: 备注
+            price_adjustments: 单品改价列表 [{'product_id': 1, 'original_price': 100, 'adjusted_price': 80}, ...]
 
         Returns:
             (success, result): 成功返回 (True, order_dict)，失败返回 (False, error_message)
@@ -64,10 +65,11 @@ class OrderService:
             if not items:
                 return False, '订单明细不能为空'
 
-            # 生成订单号
+            price_adjustments = price_adjustments or []
+            price_adj_map = {adj['product_id']: adj for adj in price_adjustments}
+
             order_no = BarcodeService.generate_order_no()
 
-            # 计算总金额
             total_amount = 0
             order_details = []
 
@@ -75,23 +77,23 @@ class OrderService:
                 product_id = item.get('product_id')
                 quantity = item.get('quantity', 1)
                 unit_price = item.get('unit_price')
+                original_price = item.get('original_price')
 
-                # 验证商品
                 product = Product.query.filter_by(id=product_id, is_active=1).first()
                 if not product:
                     return False, f'商品ID {product_id} 不存在'
 
-                # 检查库存
                 inventory = Inventory.query.filter_by(product_id=product_id).first()
                 if not inventory or inventory.stock_quantity < quantity:
                     return False, f'商品 {product.name} 库存不足'
 
-                # 使用商品销售价（如果未指定单价）
                 if unit_price is None:
                     unit_price = float(product.sale_price)
+                if original_price is None:
+                    original_price = unit_price
 
                 subtotal = unit_price * quantity
-                total_amount += subtotal
+                total_amount += original_price * quantity
 
                 order_details.append({
                     'product': product,
@@ -99,18 +101,28 @@ class OrderService:
                     'unit_price': unit_price,
                     'subtotal': subtotal,
                     'barcode': product.barcode,
+                    'original_price': original_price,
                 })
 
-            # 计算实收金额
-            final_amount = total_amount - discount_amount
+            single_item_discount = 0
+            for adj in price_adjustments:
+                product_id = adj['product_id']
+                original_price = adj['original_price']
+                adjusted_price = adj['adjusted_price']
+                item_data = next((d for d in order_details if d['product'].id == product_id), None)
+                if item_data:
+                    quantity = item_data['quantity']
+                    single_item_discount += (original_price - adjusted_price) * quantity
+
+            total_discount = discount_amount + single_item_discount
+            final_amount = total_amount - total_discount
             if final_amount < 0:
                 return False, '优惠金额不能大于订单总金额'
 
-            # 创建订单
             order = Order(
                 order_no=order_no,
                 total_amount=total_amount,
-                discount_amount=discount_amount,
+                discount_amount=total_discount,
                 final_amount=final_amount,
                 payment_status='已确认',
                 created_by=created_by,
@@ -121,9 +133,10 @@ class OrderService:
                 remarks=remarks,
             )
             db.session.add(order)
-            db.session.flush()  # 获取 order.id
+            db.session.flush()
 
-            # 创建订单明细并扣减库存
+            product_to_detail_map = {}
+
             for detail_data in order_details:
                 detail = OrderDetail(
                     order_id=order.id,
@@ -134,19 +147,36 @@ class OrderService:
                     barcode=detail_data['barcode'],
                 )
                 db.session.add(detail)
+                db.session.flush()
+                product_to_detail_map[detail_data['product'].id] = detail.id
 
-                # 扣减库存
                 inventory = Inventory.query.filter_by(product_id=detail_data['product'].id).first()
                 inventory.stock_quantity -= detail_data['quantity']
                 inventory.sold_quantity += detail_data['quantity']
                 inventory.last_updated = datetime.now()
 
-            # 记录整单折扣
+            for adj in price_adjustments:
+                product_id = adj['product_id']
+                original_price = adj['original_price']
+                adjusted_price = adj['adjusted_price']
+                discount = (original_price - adjusted_price) * next((d['quantity'] for d in order_details if d['product'].id == product_id), 1)
+                product = Product.query.filter_by(id=product_id).first()
+                style_no = product.style_no if product else f'ID{product_id}'
+                adjustment = OrderPriceAdjustment(
+                    order_id=order.id,
+                    order_detail_id=product_to_detail_map.get(product_id),
+                    original_price=original_price,
+                    adjusted_price=adjusted_price,
+                    adjustment_type='单品改价',
+                    reason=f'{style_no}: 优惠 {discount} 元',
+                )
+                db.session.add(adjustment)
+
             if discount_amount > 0:
                 adjustment = OrderPriceAdjustment(
                     order_id=order.id,
                     original_price=total_amount,
-                    adjusted_price=final_amount,
+                    adjusted_price=final_amount + discount_amount,
                     adjustment_type='整单折扣',
                     reason=f'整单优惠 {discount_amount} 元',
                 )
