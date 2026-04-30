@@ -7,6 +7,7 @@ import {
   Feather,
   FontAwesome,
   FontAwesome5,
+  FontAwesome6,
   Fontisto,
   Foundation,
   Ionicons,
@@ -24,6 +25,7 @@ type IconLibrary =
   | 'Feather'
   | 'FontAwesome'
   | 'FontAwesome5'
+  | 'FontAwesome6'
   | 'Fontisto'
   | 'Foundation'
   | 'Ionicons'
@@ -52,6 +54,7 @@ const ICON_COMPONENTS: Record<IconLibrary, React.ComponentType<any>> = {
   Feather,
   FontAwesome,
   FontAwesome5,
+  FontAwesome6,
   Fontisto,
   Foundation,
   Ionicons,
@@ -129,6 +132,7 @@ const ICON_MAP: Record<string, IconEntry> = {
   'payment': { library: 'MaterialCommunityIcons', name: 'credit-card-check-outline' },
   'discount-tag': { library: 'MaterialCommunityIcons', name: 'tag-heart-outline' },
   'hash': { library: 'Feather', name: 'hash' },
+  'tshirt': { library: 'FontAwesome6', name: 'shirt' },
 };
 
 export default function LGIcon({ name, size = 24, color = '#000', style }: LGIconProps) {

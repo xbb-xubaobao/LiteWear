@@ -31,7 +31,10 @@ export default function CartItemCard({ item, onRemove, onQuantityChange }: CartI
     <TouchableGlass onPress={() => {}} style={styles.cardOuter}>
       <View style={styles.card}>
         <View style={styles.productHeader}>
-          <Text style={styles.productName} numberOfLines={2}>{item.name}</Text>
+          <View style={styles.productNameRow}>
+            <LGIcon name="tshirt" size={22} color={LGColors.primary} style={styles.tshirtIcon} />
+            <Text style={styles.productName} numberOfLines={2}>{item.name}</Text>
+          </View>
           <View style={styles.topRightContainer}>
             <View style={[styles.stockBadge, item.stock_quantity > 0 ? styles.stockBadgeIn : styles.stockBadgeOut]}>
               <Text style={[styles.stockBadgeText, item.stock_quantity > 0 ? styles.stockBadgeTextIn : styles.stockBadgeTextOut]}>
@@ -115,18 +118,27 @@ const styles = StyleSheet.create({
   card: {
     paddingStart: 15,
     paddingEnd: 15,
-    paddingTop: 10,
+    paddingTop: 9,
     paddingBottom: 8,
   },
   productHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 5,
+  },
+  productNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  tshirtIcon: {
+    marginRight: 5,
+    marginTop: 1,
   },
   productName: {
     fontWeight: '800',
-    fontSize: 20,
+    fontSize: 19,
     color: LGColors.textPrimary,
     letterSpacing: -0.3,
     flex: 1,
@@ -253,6 +265,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    paddingBottom: 1,
   },
   quantityButtonGlass: {
     borderRadius: 12,

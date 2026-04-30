@@ -49,9 +49,12 @@ export default function ProductCard({ product, onPress, onDelete, onCopy }: Prod
         <View style={styles.card}>
           <View style={styles.header}>
             <View style={styles.titleBlock}>
-              <Text style={styles.name} numberOfLines={2}>
-                {product.name || '未命名商品'}
-              </Text>
+              <View style={styles.nameRow}>
+                <LGIcon name="tshirt" size={18} color={LGColors.primary} style={styles.nameIcon} />
+                <Text style={styles.name} numberOfLines={2}>
+                  {product.name || '未命名商品'}
+                </Text>
+              </View>
               <View style={styles.metaRow}>
                 <Icon source="barcode" size={14} color={LGColors.textMuted} />
                 <Text style={styles.barcode} numberOfLines={1}>
@@ -201,11 +204,20 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  nameIcon: {
+    marginRight: 5,
+    marginTop: 1,
+  },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: 6,
+    marginTop: 5,
+    marginStart: 3,
   },
   name: {
     fontSize: 17,

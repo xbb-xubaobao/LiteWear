@@ -27,7 +27,37 @@ import OrderCard from '@/components/OrderCard';
 import type { Order } from '@/types/order';
 import LGIcon from '@/components/LGIcon';
 import DatePicker from '@/components/DatePicker';
-import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
+import { LGColors, LGRadius, LGShadows, LGSpacing } from '@/theme/liquidGlass';
+
+function getDateDaysAgo(days: number): string {
+  const date = new Date();
+  if (days >= 30) {
+    date.setDate(1);
+  } else {
+    date.setDate(date.getDate() - days);
+  }
+  return date.toISOString().split('T')[0];
+}
+
+function getMonthStartDate(): string {
+  const date = new Date();
+  date.setDate(1);
+  return date.toISOString().split('T')[0];
+}
+
+function getWeekStartDate(): string {
+  const date = new Date();
+  const day = date.getDay();
+  const diff = day === 0 ? 6 : day - 1;
+  date.setDate(date.getDate() - diff);
+  return date.toISOString().split('T')[0];
+}
+
+function getYesterdayDate(): string {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  return date.toISOString().split('T')[0];
+}
 
 export default function OrderListScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<OrdersStackParamList>>();
@@ -139,8 +169,8 @@ export default function OrderListScreen() {
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
-      <View style={styles.emptyIconCircle}>
-        <Text style={styles.emptyIconText}>*</Text>
+      <View style={styles.emptyIconWrap}>
+        <LGIcon name="receipt" size={44} color={LGColors.primaryLight} />
       </View>
       <Text style={styles.emptyText}>暂无订单</Text>
       <Text style={styles.emptySubtext}>
@@ -208,6 +238,72 @@ export default function OrderListScreen() {
               </TouchableOpacity>
             </View>
           </View>
+
+          <View style={styles.quickDateRow}>
+            <TouchableOpacity
+              style={[styles.quickDateBtn, startDate === getYesterdayDate() && endDate === getYesterdayDate() && styles.quickDateBtnActive]}
+              onPress={() => {
+                const yesterday = getYesterdayDate();
+                setStartDate(yesterday);
+                setEndDate(yesterday);
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.quickDateBtnText, startDate === getYesterdayDate() && endDate === getYesterdayDate() && styles.quickDateBtnTextActive]}>昨日</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.quickDateBtn, startDate === getTodayDateString() && endDate === getTodayDateString() && styles.quickDateBtnActive]}
+              onPress={() => {
+                const today = getTodayDateString();
+                setStartDate(today);
+                setEndDate(today);
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.quickDateBtnText, startDate === getTodayDateString() && endDate === getTodayDateString() && styles.quickDateBtnTextActive]}>今日</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.quickDateBtn, startDate === getDateDaysAgo(2) && endDate === getTodayDateString() && styles.quickDateBtnActive]}
+              onPress={() => {
+                setStartDate(getDateDaysAgo(2));
+                setEndDate(getTodayDateString());
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.quickDateBtnText, startDate === getDateDaysAgo(2) && endDate === getTodayDateString() && styles.quickDateBtnTextActive]}>三天</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.quickDateBtn, startDate === getDateDaysAgo(6) && endDate === getTodayDateString() && styles.quickDateBtnActive]}
+              onPress={() => {
+                setStartDate(getDateDaysAgo(6));
+                setEndDate(getTodayDateString());
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.quickDateBtnText, startDate === getDateDaysAgo(6) && endDate === getTodayDateString() && styles.quickDateBtnTextActive]}>七天</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.quickDateBtn, startDate === getWeekStartDate() && endDate === getTodayDateString() && styles.quickDateBtnActive]}
+              onPress={() => {
+                setStartDate(getWeekStartDate());
+                setEndDate(getTodayDateString());
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.quickDateBtnText, startDate === getWeekStartDate() && endDate === getTodayDateString() && styles.quickDateBtnTextActive]}>本周</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.quickDateBtn, startDate === getMonthStartDate() && endDate === getTodayDateString() && styles.quickDateBtnActive]}
+              onPress={() => {
+                setStartDate(getMonthStartDate());
+                setEndDate(getTodayDateString());
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.quickDateBtnText, startDate === getMonthStartDate() && endDate === getTodayDateString() && styles.quickDateBtnTextActive]}>本月</Text>
+            </TouchableOpacity>
+          </View>
+
           <View style={styles.queryBtnWrapper}>
             <Button
               mode="contained"
@@ -310,10 +406,40 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 12,
   },
+  quickDateRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginHorizontal: -10,
+  },
+  quickDateBtn: {
+    flex: 1,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderRadius: LGRadius.sm,
+    backgroundColor: LGColors.bgBase,
+    borderWidth: 1,
+    borderColor: LGColors.border,
+    alignItems: 'center',
+  },
+  quickDateBtnActive: {
+    backgroundColor: LGColors.chipPrimary,
+    borderColor: LGColors.primary,
+  },
+  quickDateBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: LGColors.textSecondary,
+  },
+  quickDateBtnTextActive: {
+    color: LGColors.primary,
+    fontWeight: '700',
+  },
   dateRangeContainer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 6,
+    marginBottom: 8,
   },
   dateInputWrapper: {
     flex: 1,
@@ -355,7 +481,7 @@ const styles = StyleSheet.create({
     borderRadius: 1,
   },
   queryBtnWrapper: {
-    marginTop: 10,
+    marginTop: 8,
   },
   queryBtn: {
     borderRadius: LGRadius.pill,
@@ -397,29 +523,33 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 60,
+    paddingHorizontal: LGSpacing.xl,
+    paddingTop: 72,
+    minHeight: 320,
   },
-  emptyIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: LGColors.chipPrimary,
-    borderWidth: 2,
-    borderColor: LGColors.glassBorder,
+  emptyIconWrap: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: LGColors.bgCardSolid,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: LGSpacing.lg,
+    borderWidth: 1,
+    borderColor: LGColors.borderSubtle,
+    ...LGShadows.subtle,
   },
-  emptyIconText: { fontSize: 28, color: LGColors.primary, fontWeight: '900' },
   emptyText: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '700',
-    color: LGColors.textPrimary,
-    marginBottom: 4,
+    color: LGColors.textSecondary,
+    marginBottom: LGSpacing.sm,
   },
   emptySubtext: {
-    fontSize: 13,
+    fontSize: 14,
     color: LGColors.textMuted,
+    textAlign: 'center',
+    lineHeight: 20,
   },
   footerLoader: {
     paddingVertical: 16,

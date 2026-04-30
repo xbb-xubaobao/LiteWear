@@ -293,7 +293,7 @@ export default function OrderDetailScreen() {
         </View>
 
         {order.adjustments && order.adjustments.length > 0 && (
-          <View style={styles.card}>
+          <View style={[styles.card, { paddingBottom: 9 }]}>
             <View style={styles.cardHeader}>
               <LGIcon name="price-change" size={18} color={LGColors.accent} style={styles.cardHeaderIcon} />
               <Text style={styles.sectionTitle}>
@@ -313,7 +313,7 @@ export default function OrderDetailScreen() {
                       style={styles.adjustmentTypeChip}
                       textStyle={{ color: LGColors.accent, fontSize: 12, lineHeight: 12 }}
                     >
-                      {adj.adjustment_type === 'single_item' ? '单品调价' : '整单优惠'}
+                      {adj.adjustment_type}
                     </Chip>
                     {adj.reason && (
                       <Text style={styles.adjustmentReason} numberOfLines={1}>
@@ -641,7 +641,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 5,
   },
   adjustmentInfo: {
     flex: 1,

@@ -259,7 +259,7 @@ export default function HomeScreen() {
       <Appbar.Header style={styles.header}>
         <Appbar.Content title={`结算 (${itemCount}件)`} titleStyle={styles.headerTitle} />
         <TouchableGlass onPress={handleNavigateToScan} style={styles.appbarAction}>
-          <LGIcon name="barcode-scan" size={32} color={LGColors.primary} />
+          <LGIcon name="barcode-scan" size={36} color={LGColors.primary} />
         </TouchableGlass>
       </Appbar.Header>
 

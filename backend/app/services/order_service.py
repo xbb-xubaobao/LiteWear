@@ -176,7 +176,7 @@ class OrderService:
                 adjustment = OrderPriceAdjustment(
                     order_id=order.id,
                     original_price=total_amount,
-                    adjusted_price=final_amount + discount_amount,
+                    adjusted_price=final_amount,
                     adjustment_type='整单折扣',
                     reason=f'整单优惠 {discount_amount} 元',
                 )

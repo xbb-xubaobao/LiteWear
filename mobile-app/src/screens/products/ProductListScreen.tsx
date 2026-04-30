@@ -39,6 +39,7 @@ export default function ProductListScreen() {
   const [deleteDialogVisible, setDeleteDialogVisible] = useState(false);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [snackbarMsg, setSnackbarMsg] = useState('');
   const [summary, setSummary] = useState({
     total_style_count: 0,
@@ -109,12 +110,14 @@ export default function ProductListScreen() {
     }
   }, [hasMore, loading, refreshing, products.length, total, loadProducts]);
 
-  const handleSearch = useCallback(() => {
+  const handleSearch = useCallback(async () => {
     const keyword = searchText.trim();
     setSearchKeyword(keyword);
     pageRef.current = 1;
     setHasMore(true);
-    loadProducts(true, keyword);
+    setSearching(true);
+    await loadProducts(true, keyword);
+    setSearching(false);
   }, [searchText, loadProducts]);
 
   const handleAddProduct = useCallback(() => {
@@ -192,18 +195,6 @@ export default function ProductListScreen() {
     );
   };
 
-  const listHeader = useCallback(() => {
-    if (products.length === 0) return null;
-    return (
-      <View style={styles.listHeader}>
-        <Text style={styles.listHeaderLabel}>全部商品</Text>
-        <View style={styles.countPill}>
-          <Text style={styles.countPillText}>{total > 0 ? total : products.length} 件</Text>
-        </View>
-      </View>
-    );
-  }, [products.length, total]);
-
   return (
     <View style={styles.container}>
       <Appbar.Header style={styles.appbar}>
@@ -256,15 +247,22 @@ export default function ProductListScreen() {
           activeOutlineColor={LGColors.primary}
           textColor={LGColors.textPrimary}
           placeholderTextColor={LGColors.textMuted}
-          right={<TextInput.Icon icon={() => <LGIcon name="magnify" size={22} color={LGColors.primary} />} onPress={handleSearch} />}
+          right={<TextInput.Icon icon={() => searching ? <ActivityIndicator size="small" color={LGColors.primary} /> : <LGIcon name="magnify" size={22} color={LGColors.primary} />} onPress={handleSearch} rippleColor="transparent" />}
         />
+      </View>
+
+      <View style={styles.listHeaderOuter}>
+        <Text style={styles.listHeaderLabel}>全部商品</Text>
+        <View style={styles.countPill}>
+          <Text style={styles.countPillText}>{total > 0 ? total : products.length} 件</Text>
+        </View>
       </View>
 
       <FlatList
         data={products}
         renderItem={renderItem}
         keyExtractor={item => String(item.id)}
-        ListHeaderComponent={listHeader}
+        ListHeaderComponent={null}
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
@@ -334,7 +332,7 @@ const styles = StyleSheet.create({
   searchSection: {
     paddingHorizontal: LGSpacing.lg,
     paddingTop: 2,
-    paddingBottom: LGSpacing.sm,
+    paddingBottom: 1,
     backgroundColor: LGColors.bgBase,
   },
   summarySection: {
@@ -392,6 +390,16 @@ const styles = StyleSheet.create({
     paddingTop: 1,
     paddingBottom: 96,
     flexGrow: 1,
+  },
+  listHeaderOuter: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    paddingHorizontal: LGSpacing.lg,
+    paddingBottom: 5,
+    paddingTop: LGSpacing.xs,
+    backgroundColor: LGColors.bgBase,
+    marginHorizontal: 10,
   },
   listHeader: {
     flexDirection: 'row',
