@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   StyleSheet,
   ScrollView,
+  TextInput,
 } from 'react-native';
 import {
   Appbar,
@@ -11,12 +12,16 @@ import {
   Divider,
   Chip,
   ActivityIndicator,
+  Button,
+  Dialog,
+  Portal,
+  Snackbar,
 } from 'react-native-paper';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { OrdersStackParamList } from '@/navigation/types';
-import { getOrderDetail } from '@/api/sales';
+import { getOrderDetail, updateOrderInfo, cancelOrder } from '@/api/sales';
 import { useDatabase } from '@/db/provider';
 import { getAllOfflineOrders, parseOfflineOrder } from '@/db/queries';
 import { formatCurrency, formatDateTime } from '@/utils/format';
@@ -35,6 +40,18 @@ export default function OrderDetailScreen() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [snackbarVisible, setSnackbarVisible] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [editForm, setEditForm] = useState({
+    customer_name: '',
+    contact_phone: '',
+    express_no: '',
+    remarks: '',
+  });
 
   useEffect(() => {
     loadOrderDetail();
@@ -48,6 +65,12 @@ export default function OrderDetailScreen() {
       try {
         const data = await getOrderDetail(orderId);
         setOrder(data);
+        setEditForm({
+          customer_name: data.customer_name || '',
+          contact_phone: data.contact_phone || '',
+          express_no: data.express_no || '',
+          remarks: data.remarks || '',
+        });
         setLoading(false);
         return;
       } catch (apiError) {
@@ -57,7 +80,14 @@ export default function OrderDetailScreen() {
             (o) => o.order_no && parseInt(o.order_no.replace(/\D/g, ''), 10) === orderId
           );
           if (matched) {
-            setOrder(parseOfflineOrder(matched));
+            const parsed = parseOfflineOrder(matched);
+            setOrder(parsed);
+            setEditForm({
+              customer_name: parsed.customer_name || '',
+              contact_phone: parsed.contact_phone || '',
+              express_no: parsed.express_no || '',
+              remarks: parsed.remarks || '',
+            });
             setLoading(false);
             return;
           }
@@ -68,6 +98,52 @@ export default function OrderDetailScreen() {
       setError(err instanceof Error ? err.message : '加载订单详情失败');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!order) return;
+    setSaving(true);
+    try {
+      const updated = await updateOrderInfo(order.id!, editForm);
+      setOrder(updated);
+      setIsEditing(false);
+      setSnackbarMessage('订单信息已更新');
+      setSnackbarVisible(true);
+    } catch (err) {
+      setSnackbarMessage(err instanceof Error ? err.message : '更新订单信息失败');
+      setSnackbarVisible(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    if (order) {
+      setEditForm({
+        customer_name: order.customer_name || '',
+        contact_phone: order.contact_phone || '',
+        express_no: order.express_no || '',
+        remarks: order.remarks || '',
+      });
+    }
+    setIsEditing(false);
+  };
+
+  const handleCancelOrder = async () => {
+    if (!order) return;
+    setCancelling(true);
+    try {
+      await cancelOrder(order.id!);
+      setShowCancelDialog(false);
+      setSnackbarMessage('订单已退单');
+      setSnackbarVisible(true);
+      setTimeout(() => navigation.goBack(), 1500);
+    } catch (err) {
+      setSnackbarMessage(err instanceof Error ? err.message : '退单失败');
+      setSnackbarVisible(true);
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -133,13 +209,27 @@ export default function OrderDetailScreen() {
   return (
     <View style={styles.container}>
       <Appbar.Header style={styles.header}>
-        <Appbar.BackAction onPress={() => navigation.goBack()} color={LGColors.textPrimary} />
+        <Appbar.BackAction onPress={() => isEditing ? handleCancelEdit() : navigation.goBack()} color={LGColors.textPrimary} />
         <Appbar.Content
-          title={order.order_no || '订单详情'}
-          subtitle={order.created_at ? formatDateTime(order.created_at) : undefined}
+          title={isEditing ? '编辑订单' : (order.order_no || '订单详情')}
+          subtitle={isEditing ? undefined : (order.created_at ? formatDateTime(order.created_at) : undefined)}
           titleStyle={styles.headerTitle}
           subtitleStyle={styles.headerSubtitle}
         />
+        {isEditing ? (
+          <Appbar.Action
+            icon="check"
+            onPress={handleSave}
+            disabled={saving}
+            color={LGColors.primary}
+          />
+        ) : (
+          <Appbar.Action
+            icon="pencil"
+            onPress={() => setIsEditing(true)}
+            color={LGColors.primary}
+          />
+        )}
       </Appbar.Header>
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
@@ -168,47 +258,82 @@ export default function OrderDetailScreen() {
             </Text>
           </View>
 
-          {order.customer_name && (
-            <View style={styles.infoRow}>
-              <View style={styles.infoLabelWrapper}>
-                <LGIcon name="person" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
-                <Text style={styles.infoLabel}>客户名</Text>
-              </View>
-              <Text style={styles.infoValue}>{order.customer_name}</Text>
+          <View style={styles.infoRow}>
+            <View style={styles.infoLabelWrapper}>
+              <LGIcon name="person" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+              <Text style={styles.infoLabel}>客户名</Text>
             </View>
-          )}
+            {isEditing ? (
+              <TextInput
+                style={styles.editInput}
+                value={editForm.customer_name}
+                onChangeText={(text) => setEditForm({ ...editForm, customer_name: text })}
+                placeholder="请输入客户名"
+                placeholderTextColor={LGColors.textMuted}
+              />
+            ) : (
+              <Text style={styles.infoValue}>{order.customer_name || '-'}</Text>
+            )}
+          </View>
 
-          {order.contact_phone && (
-            <View style={styles.infoRow}>
-              <View style={styles.infoLabelWrapper}>
-                <LGIcon name="phone" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
-                <Text style={styles.infoLabel}>联系方式</Text>
-              </View>
-              <Text style={styles.infoValue}>{order.contact_phone}</Text>
+          <View style={styles.infoRow}>
+            <View style={styles.infoLabelWrapper}>
+              <LGIcon name="phone" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+              <Text style={styles.infoLabel}>联系方式</Text>
             </View>
-          )}
+            {isEditing ? (
+              <TextInput
+                style={styles.editInput}
+                value={editForm.contact_phone}
+                onChangeText={(text) => setEditForm({ ...editForm, contact_phone: text })}
+                placeholder="请输入联系方式"
+                placeholderTextColor={LGColors.textMuted}
+                keyboardType="phone-pad"
+              />
+            ) : (
+              <Text style={styles.infoValue}>{order.contact_phone || '-'}</Text>
+            )}
+          </View>
 
-          {order.express_no && (
-            <View style={styles.infoRow}>
-              <View style={styles.infoLabelWrapper}>
-                <LGIcon name="package" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
-                <Text style={styles.infoLabel}>快递单号</Text>
-              </View>
-              <Text style={styles.infoValue}>{order.express_no}</Text>
+          <View style={styles.infoRow}>
+            <View style={styles.infoLabelWrapper}>
+              <LGIcon name="package" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+              <Text style={styles.infoLabel}>快递单号</Text>
             </View>
-          )}
+            {isEditing ? (
+              <TextInput
+                style={styles.editInput}
+                value={editForm.express_no}
+                onChangeText={(text) => setEditForm({ ...editForm, express_no: text })}
+                placeholder="请输入快递单号"
+                placeholderTextColor={LGColors.textMuted}
+              />
+            ) : (
+              <Text style={styles.infoValue}>{order.express_no || '-'}</Text>
+            )}
+          </View>
 
-          {order.remarks && (
-            <View style={styles.infoRow}>
-              <View style={styles.infoLabelWrapper}>
-                <LGIcon name="information" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
-                <Text style={styles.infoLabel}>备注</Text>
-              </View>
-              <Text style={[styles.infoValue]} numberOfLines={2}>
-                {order.remarks}
+          <View style={styles.infoRow}>
+            <View style={styles.infoLabelWrapper}>
+              <LGIcon name="information" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+              <Text style={styles.infoLabel}>备注</Text>
+            </View>
+            {isEditing ? (
+              <TextInput
+                style={[styles.editInput, styles.editInputMultiline]}
+                value={editForm.remarks}
+                onChangeText={(text) => setEditForm({ ...editForm, remarks: text })}
+                placeholder="请输入备注"
+                placeholderTextColor={LGColors.textMuted}
+                multiline
+                numberOfLines={2}
+              />
+            ) : (
+              <Text style={styles.infoValue} numberOfLines={2}>
+                {order.remarks || '-'}
               </Text>
-            </View>
-          )}
+            )}
+          </View>
 
           {order.created_by && (
             <View style={styles.infoRow}>
@@ -367,7 +492,59 @@ export default function OrderDetailScreen() {
             </Text>
           </View>
         </View>
+
+        {!isEditing && (
+            <Button
+              mode="contained"
+              onPress={() => setShowCancelDialog(true)}
+              buttonColor={LGColors.error}
+              textColor="#fff"
+              style={styles.cancelButton}
+              icon={({ size }) => (
+                <LGIcon name="close-circle" size={size} color="#fff" />
+              )}
+            >
+              取消订单
+            </Button>
+        )}
       </ScrollView>
+
+      <Portal>
+        <Dialog visible={showCancelDialog} onDismiss={() => setShowCancelDialog(false)} style={styles.dialog}>
+          <Dialog.Title style={styles.dialogTitle}>确认退单？</Dialog.Title>
+          <Dialog.Content>
+            <Text style={styles.dialogContent}>退单后将：</Text>
+            <Text style={styles.dialogItem}>• 删除订单记录</Text>
+            <Text style={styles.dialogItem}>• 恢复商品库存</Text>
+            <Text style={styles.dialogWarning}>此操作不可撤销</Text>
+          </Dialog.Content>
+          <Dialog.Actions style={styles.dialogActions}>
+            <Button
+              onPress={() => setShowCancelDialog(false)}
+              textColor={LGColors.textMuted}
+              disabled={cancelling}
+            >
+              取消
+            </Button>
+            <Button
+              onPress={handleCancelOrder}
+              textColor={LGColors.error}
+              loading={cancelling}
+              disabled={cancelling}
+            >
+              确认退单
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
+
+      <Snackbar
+        visible={snackbarVisible}
+        onDismiss={() => setSnackbarVisible(false)}
+        duration={3000}
+      >
+        {snackbarMessage}
+      </Snackbar>
     </View>
   );
 }
@@ -709,5 +886,63 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: LGColors.primary,
     letterSpacing: -0.5,
+  },
+  editInput: {
+    flex: 1,
+    fontSize: 14,
+    color: LGColors.textPrimary,
+    backgroundColor: LGColors.bgSurface,
+    borderRadius: LGRadius.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: LGColors.borderSubtle,
+    marginLeft: 8,
+    minWidth: 120,
+    textAlign: 'right',
+  },
+  editInputMultiline: {
+    minHeight: 48,
+    textAlignVertical: 'top',
+  },
+  actionCard: {
+    backgroundColor: LGColors.bgCard,
+    borderRadius: LGRadius.lg,
+    borderWidth: 1,
+    borderColor: LGColors.glassBorder,
+    padding: 16,
+    marginBottom: 16,
+    ...LGShadows.card,
+  },
+  cancelButton: {
+    borderColor: LGColors.error,
+    borderRadius: LGRadius.md,
+    marginHorizontal: 10,
+    paddingVertical: 2,
+  },
+  dialog: {
+    backgroundColor: LGColors.bgCard,
+    borderRadius: LGRadius.lg,
+  },
+  dialogTitle: {
+    color: LGColors.textPrimary,
+    fontWeight: '700',
+  },
+  dialogContent: {
+    color: LGColors.textSecondary,
+    marginBottom: 8,
+  },
+  dialogItem: {
+    color: LGColors.textSecondary,
+    marginLeft: 8,
+    marginBottom: 4,
+  },
+  dialogWarning: {
+    color: LGColors.error,
+    marginTop: 12,
+    fontWeight: '600',
+  },
+  dialogActions: {
+    gap: 8,
   },
 });

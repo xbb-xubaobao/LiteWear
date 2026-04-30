@@ -419,3 +419,61 @@ class OrderService:
                 })
 
         return success_orders, failed_orders
+
+    @staticmethod
+    def update_order_info(order_id, data):
+        try:
+            order = Order.query.filter_by(id=order_id).first()
+            if not order:
+                return False, f'订单ID {order_id} 不存在'
+
+            if 'customer_name' in data:
+                order.customer_name = data['customer_name']
+            if 'contact_phone' in data:
+                order.contact_phone = data['contact_phone']
+            if 'express_no' in data:
+                order.express_no = data['express_no']
+            if 'remarks' in data:
+                order.remarks = data['remarks']
+
+            order.updated_at = datetime.now()
+
+            db.session.commit()
+
+            return True, order.to_dict(include_details=True)
+
+        except Exception as e:
+            db.session.rollback()
+            return False, f'更新订单信息失败: {str(e)}'
+
+    @staticmethod
+    def cancel_order(order_id):
+        try:
+            order = Order.query.filter_by(id=order_id).first()
+            if not order:
+                return False, f'订单ID {order_id} 不存在'
+
+            restored_items = []
+
+            for detail in order.order_details:
+                inventory = Inventory.query.filter_by(product_id=detail.product_id).first()
+                if inventory:
+                    inventory.stock_quantity += detail.quantity
+                    inventory.sold_quantity -= detail.quantity
+                    inventory.last_updated = datetime.now()
+                    restored_items.append({
+                        'product_id': detail.product_id,
+                        'quantity': detail.quantity
+                    })
+
+            OrderPriceAdjustment.query.filter_by(order_id=order_id).delete()
+            OrderDetail.query.filter_by(order_id=order_id).delete()
+
+            db.session.delete(order)
+            db.session.commit()
+
+            return True, {'order_id': order_id, 'restored_items': restored_items}
+
+        except Exception as e:
+            db.session.rollback()
+            return False, f'退单失败: {str(e)}'

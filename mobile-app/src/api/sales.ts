@@ -101,3 +101,31 @@ export async function syncOrders(orders: Array<{
   );
   return unwrapData(response);
 }
+
+// Update order info
+export async function updateOrderInfo(orderId: number, data: {
+  customer_name?: string;
+  contact_phone?: string;
+  express_no?: string;
+  remarks?: string;
+}): Promise<Order> {
+  const client = await getApiClient();
+  const response = await client.put<ApiResponse<Order>>(
+    `/sales/orders/${orderId}`,
+    data
+  );
+  return unwrapData(response);
+}
+
+// Cancel order
+export async function cancelOrder(orderId: number): Promise<{
+  order_id: number;
+  restored_items: Array<{ product_id: number; quantity: number }>;
+}> {
+  const client = await getApiClient();
+  const response = await client.delete<ApiResponse<{
+    order_id: number;
+    restored_items: Array<{ product_id: number; quantity: number }>;
+  }>>(`/sales/orders/${orderId}`);
+  return unwrapData(response);
+}

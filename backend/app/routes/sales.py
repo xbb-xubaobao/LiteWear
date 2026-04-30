@@ -139,3 +139,34 @@ def sync_offline_orders():
         'success_count': len(success_orders),
         'failed_count': len(failed_orders),
     }, f'同步完成：成功 {len(success_orders)} 条，失败 {len(failed_orders)} 条')
+
+
+@sales_bp.route('/orders/<int:order_id>', methods=['PUT'])
+def update_order_info(order_id):
+    """
+    更新订单信息
+    PUT /api/v1/sales/orders/{order_id}
+    请求参数：customer_name, contact_phone, express_no, remarks
+    """
+    data = request.get_json()
+    if not data:
+        return error_response('请求数据不能为空')
+
+    success, result = OrderService.update_order_info(order_id, data)
+    if success:
+        return success_response(result, '订单信息更新成功')
+    else:
+        return error_response(result)
+
+
+@sales_bp.route('/orders/<int:order_id>', methods=['DELETE'])
+def cancel_order(order_id):
+    """
+    退单
+    DELETE /api/v1/sales/orders/{order_id}
+    """
+    success, result = OrderService.cancel_order(order_id)
+    if success:
+        return success_response(result, '订单已退单')
+    else:
+        return error_response(result)

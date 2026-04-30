@@ -16,7 +16,7 @@ import {
   Chip,
   Card,
 } from 'react-native-paper';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { OrdersStackParamList } from '@/navigation/types';
 import { getOrders } from '@/api/sales';
@@ -142,9 +142,11 @@ export default function OrderListScreen() {
     }
   }, [loading, hasMore, loadOrders]);
 
-  React.useEffect(() => {
-    loadOrders(true);
-  }, [startDate, endDate]);
+  useFocusEffect(
+    useCallback(() => {
+      loadOrders(true);
+    }, [startDate, endDate])
+  );
 
   const handleStartDateChange = (date: string) => {
     setStartDate(date);
