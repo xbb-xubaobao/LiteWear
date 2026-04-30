@@ -313,6 +313,7 @@ export default function OrderListScreen() {
               loading={loading}
               buttonColor={LGColors.primary}
               textColor="#FFFFFF"
+              labelStyle={{fontWeight: '700', marginStart: 18}}
               contentStyle={styles.queryBtnContent}
             >
               搜索订单

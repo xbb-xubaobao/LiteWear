@@ -173,12 +173,14 @@ class OrderService:
                 db.session.add(adjustment)
 
             if discount_amount > 0:
+                discount_rate = round((total_amount - discount_amount) / total_amount * 10, 1)
+                discount_rate_display = int(discount_rate) if discount_rate == int(discount_rate) else discount_rate
                 adjustment = OrderPriceAdjustment(
                     order_id=order.id,
                     original_price=total_amount,
                     adjusted_price=final_amount,
                     adjustment_type='整单折扣',
-                    reason=f'整单优惠 {discount_amount} 元',
+                    reason=f'整单{discount_rate_display}折: 优惠 {round(discount_amount, 2)} 元',
                 )
                 db.session.add(adjustment)
 
