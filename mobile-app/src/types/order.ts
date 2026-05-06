@@ -1,3 +1,6 @@
+export type PaymentStatus = 'unpaid' | 'paid' | 'partial' | 'refunded' | 'cancelled';
+export type OrderStatus = 'confirmed' | 'shipped' | 'completed' | 'cancelled';
+
 export interface OrderItem {
   id?: number;
   product_id: number;
@@ -23,7 +26,8 @@ export interface Order {
   total_amount: number;
   discount_amount: number;
   final_amount: number;
-  payment_status: string;
+  payment_status: PaymentStatus;
+  order_status?: OrderStatus;
   created_at?: string;
   created_by?: string;
   synced?: number;
@@ -54,7 +58,8 @@ export interface OfflineOrder {
   total_amount: number;
   discount_amount: number;
   final_amount: number;
-  payment_status: string;
+  payment_status: PaymentStatus;
+  order_status: OrderStatus;
   created_by: string;
   created_timestamp: number;
   synced: number; // 0 or 1

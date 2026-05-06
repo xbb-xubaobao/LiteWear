@@ -1,7 +1,7 @@
 import { getApiClient, unwrapData } from './client';
 import { ApiResponse } from '@/types/api';
 import type { Product as ProductType } from '@/types/product';
-import type { Order, PriceAdjustment } from '@/types/order';
+import type { Order, PriceAdjustment, PaymentStatus, OrderStatus } from '@/types/order';
 
 // Scan barcode to get product info
 export async function scanProduct(barcode: string): Promise<ProductType> {
@@ -35,6 +35,8 @@ export interface CreateOrderPayload {
   express_no?: string;
   contact_phone?: string;
   remarks?: string;
+  payment_status?: PaymentStatus;
+  order_status?: OrderStatus;
 }
 
 export async function createOrder(payload: CreateOrderPayload): Promise<Order> {
@@ -108,6 +110,8 @@ export async function updateOrderInfo(orderId: number, data: {
   contact_phone?: string;
   express_no?: string;
   remarks?: string;
+  payment_status?: PaymentStatus;
+  order_status?: OrderStatus;
 }): Promise<Order> {
   const client = await getApiClient();
   const response = await client.put<ApiResponse<Order>>(

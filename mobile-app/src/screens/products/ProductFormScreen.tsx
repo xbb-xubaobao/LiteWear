@@ -322,7 +322,7 @@ export default function ProductFormScreen() {
           dense
           editable={editable}
           error={!!errors[field]}
-          contentStyle={styles.inputContent}
+          contentStyle={[styles.inputContent, ['purchase_price', 'sale_price', 'stock_quantity'].includes(field) && { fontWeight: '800' }]}
           outlineStyle={styles.inputOutline}
           style={styles.input}
           outlineColor={editable ? LGColors.border : LGColors.borderSubtle}

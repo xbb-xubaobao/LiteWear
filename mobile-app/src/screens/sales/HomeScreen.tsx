@@ -21,6 +21,8 @@ import { useDatabase } from '@/db/provider';
 import { createOrder } from '@/api/sales';
 import { getOperatorName } from '@/config/storage';
 import { formatCurrency } from '@/utils/format';
+import { getPaymentStatusConfig, getOrderStatusConfig, paymentStatusDialogOptions, orderStatusDialogOptions } from '@/utils/statusConfig';
+import type { PaymentStatus, OrderStatus } from '@/types/order';
 import CartItemCard from '@/components/CartItemCard';
 import PriceAdjustModal from '@/components/PriceAdjustModal';
 import TouchableGlass from '@/components/TouchableGlass';
@@ -112,6 +114,8 @@ export default function HomeScreen() {
   const [expressNo, setExpressNo] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [remarks, setRemarks] = useState('');
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('paid');
+  const [orderStatus, setOrderStatus] = useState<OrderStatus>('confirmed');
 
   useEffect(() => {
     async function restoreCart() {
@@ -188,12 +192,16 @@ export default function HomeScreen() {
           express_no: expressNo,
           contact_phone: contactPhone,
           remarks: remarks,
+          payment_status: paymentStatus,
+          order_status: orderStatus,
         });
         clearCart();
         setCustomerName('');
         setExpressNo('');
         setContactPhone('');
         setRemarks('');
+        setPaymentStatus('paid');
+        setOrderStatus('confirmed');
         setSnackbarMessage('订单提交成功！');
         setSnackbarVisible(true);
       } else {
@@ -207,7 +215,7 @@ export default function HomeScreen() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [isEmpty, isConnected, getItemsForSubmission, totalAmount, discountAmount, finalAmount, clearCart, customerName, expressNo, contactPhone, remarks]);
+  }, [isEmpty, isConnected, getItemsForSubmission, totalAmount, discountAmount, finalAmount, clearCart, customerName, expressNo, contactPhone, remarks, paymentStatus, orderStatus]);
 
   const handleConfirmSubmit = () => {
     if (isEmpty) return;
@@ -362,6 +370,52 @@ export default function HomeScreen() {
               outlineColor={LGColors.borderSubtle}
               activeOutlineColor={LGColors.primary}
             />
+            <View style={{marginTop: 6}}>
+              <Text style={styles.statusLabel}>支付状态</Text>
+              <View style={styles.statusOptions}>
+                {paymentStatusDialogOptions.map((option) => {
+                  const config = getPaymentStatusConfig(option.value);
+                  const isActive = paymentStatus === option.value;
+                  return (
+                    <TouchableGlass
+                      key={option.value}
+                      onPress={() => setPaymentStatus(option.value)}
+                      style={[
+                        styles.statusOption,
+                        isActive ? { backgroundColor: config.bg, borderColor: config.color } : {},
+                      ]}
+                    >
+                      <Text style={[styles.statusOptionText, isActive ? { color: config.color } : {}]}>
+                        {option.label}
+                      </Text>
+                    </TouchableGlass>
+                  );
+                })}
+              </View>
+            </View>
+            <View style={styles.statusSection}>
+              <Text style={styles.statusLabel}>订单状态</Text>
+              <View style={styles.statusOptions}>
+                {orderStatusDialogOptions.map((option) => {
+                  const config = getOrderStatusConfig(option.value);
+                  const isActive = orderStatus === option.value;
+                  return (
+                    <TouchableGlass
+                      key={option.value}
+                      onPress={() => setOrderStatus(option.value)}
+                      style={[
+                        styles.statusOption,
+                        isActive ? { backgroundColor: config.bg, borderColor: config.color } : {},
+                      ]}
+                    >
+                      <Text style={[styles.statusOptionText, isActive ? { color: config.color } : {}]}>
+                        {option.label}
+                      </Text>
+                    </TouchableGlass>
+                  );
+                })}
+              </View>
+            </View>
             <Divider style={styles.dialogDivider} />
             <Text style={styles.dialogText}>商品合计: {formatCurrency(totalAmount)}</Text>
             {discountAmount > 0 && <Text style={styles.dialogText}>优惠金额: -{formatCurrency(discountAmount)}</Text>}
@@ -511,9 +565,38 @@ const styles = StyleSheet.create({
   dialogFinalValue: { fontWeight: '800', color: LGColors.primary, fontSize: 24 },
   dialogFinalRow: { flexDirection: 'row', alignItems: 'center', marginTop: 0 },
   offlineWarning: { color: LGColors.warning, marginTop: 8, fontSize: 13 },
-  inputRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  inputRow: { flexDirection: 'row', gap: 8, marginBottom: 0 },
   inputHalf: { flex: 1, backgroundColor: LGColors.white },
-  inputFull: { flex: 1, backgroundColor: LGColors.bgCard, marginTop: 8 },
-  remarksInput: { flex: 1, backgroundColor: LGColors.bgCard, marginTop: 8, minHeight: 80 },
+  inputFull: { flex: 1, backgroundColor: LGColors.bgCard, marginTop: 4 },
+  remarksInput: { flex: 1, backgroundColor: LGColors.bgCard, marginTop: 4, minHeight: 80 },
+  statusSection: {
+    marginTop: 8,
+  },
+  statusLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: LGColors.textSecondary,
+    marginBottom: 5,
+    marginStart: 5,
+  },
+  statusOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginHorizontal: 2,
+  },
+  statusOption: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: LGColors.border,
+    backgroundColor: LGColors.bgSurface,
+  },
+  statusOptionText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: LGColors.textSecondary,
+  },
   dialogDivider: { height: 1, marginVertical: 12, backgroundColor: LGColors.borderSubtle },
 });

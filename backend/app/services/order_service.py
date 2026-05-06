@@ -44,7 +44,7 @@ class OrderService:
             return False, f'扫码识别失败: {str(e)}'
 
     @staticmethod
-    def create_order(items, discount_amount=0, created_by=None, customer_name=None, express_no=None, contact_phone=None, remarks=None, price_adjustments=None):
+    def create_order(items, discount_amount=0, created_by=None, customer_name=None, express_no=None, contact_phone=None, remarks=None, price_adjustments=None, payment_status=None, order_status=None):
         """
         创建销售订单
 
@@ -57,6 +57,8 @@ class OrderService:
             contact_phone: 联系方式
             remarks: 备注
             price_adjustments: 单品改价列表 [{'product_id': 1, 'original_price': 100, 'adjusted_price': 80}, ...]
+            payment_status: 支付状态 (unpaid/paid/partial/refunded/cancelled)
+            order_status: 订单状态 (confirmed/shipped/completed/cancelled)
 
         Returns:
             (success, result): 成功返回 (True, order_dict)，失败返回 (False, error_message)
@@ -124,7 +126,8 @@ class OrderService:
                 total_amount=total_amount,
                 discount_amount=total_discount,
                 final_amount=final_amount,
-                payment_status='已确认',
+                payment_status=payment_status or 'paid',
+                order_status=order_status or 'confirmed',
                 created_by=created_by,
                 synced=1,
                 customer_name=customer_name,
@@ -435,6 +438,10 @@ class OrderService:
                 order.express_no = data['express_no']
             if 'remarks' in data:
                 order.remarks = data['remarks']
+            if 'payment_status' in data:
+                order.payment_status = data['payment_status']
+            if 'order_status' in data:
+                order.order_status = data['order_status']
 
             order.updated_at = datetime.now()
 

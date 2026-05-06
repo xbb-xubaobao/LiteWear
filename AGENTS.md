@@ -1,148 +1,95 @@
-# 服装入库销售管理系统 - 项目知识库
+# PROJECT KNOWLEDGE BASE
 
-**生成时间**: 2026-04-07
-**项目类型**: 轻量级服装库存销售管理系统
-**部署环境**: 局域网（Windows），预留云端迁移能力
+**Generated:** 2026-05-06 14:36:32
+**Commit:** 677ecb2
+**Branch:** master
 
-## 概述
+## OVERVIEW
 
-一套支持库存管理、条码化销售和数据看板的服装销售系统。后端 Flask + SQL Server，前端 Vue 3 + Element Plus。
+服装入库销售管理系统 - 轻量级服装库存销售管理系统，支持库存管理、条码化销售和基础数据看板。系统由后端 API、Web 管理后台和移动端 APP 三部分组成。
 
-## 项目结构
+## STRUCTURE
 
 ```
 X_2603311/
-├── backend/                    # Flask 后端
-│   ├── app/
-│   │   ├── models/            # SQLAlchemy 数据模型
-│   │   ├── routes/            # RESTful API 路由
-│   │   ├── services/          # 业务逻辑层
-│   │   └── utils/             # 工具函数（条码生成、Excel处理）
-│   ├── migrations/            # 数据库初始化脚本
-│   ├── exports/               # 导出的Excel文件
-│   ├── uploads/               # 上传的Excel文件
-│   ├── config.py              # 配置（数据库连接、端口）
-│   ├── requirements.txt       # Python依赖
-│   └── run.py                 # 启动入口
-│
-├── frontend/                   # Vue 3 前端
-│   ├── src/
-│   │   ├── api/               # API 接口封装
-│   │   ├── views/             # 页面组件
-│   │   ├── components/        # 可复用组件
-│   │   ├── router/            # 路由配置
-│   │   ├── App.vue            # 根组件
-│   │   └── main.js            # 入口文件
-│   ├── vite.config.js         # Vite配置（含代理）
-│   └── package.json           # Node依赖
-│
+├── backend/          # Flask API 服务 (Python 3.9+)
+├── frontend/         # Vue 3 管理后台 (Element Plus)
+├── mobile-app/       # React Native 移动端 (Expo SDK 54)
+├── docs/             # 文档
+├── 部署指南.md        # 部署说明
 ├── 服装入库销售管理系统开发规划文档.md  # 开发规划
-├── 部署指南.md                 # 部署说明
-└── README.md                   # 项目简介
+└── StartAll.bat      # 一键启动脚本
 ```
 
-## 核心模块
+## WHERE TO LOOK
 
-| 模块 | 后端路由 | 前端页面 | 说明 |
-|------|----------|----------|------|
-| 商品管理 | `/api/v1/products` | 商品列表、新增、编辑 | CRUD + 条码生成 + Excel导入导出 |
-| 库存管理 | `/api/v1/inventory` | 库存查询、盘点 | 实时库存、入库/出库 |
-| 销售收银 | `/api/v1/sales/*` | 销售订单、订单列表 | 扫码识别、价格调整、订单生成 |
-| 数据看板 | `/api/v1/reports/*` | 看板统计 | 销售/库存/财务统计 |
-| 系统配置 | `/api/v1/configs` | 配置管理 | 系统参数配置 |
+| Task | Location | Notes |
+|------|----------|-------|
+| 后端 API 开发 | `backend/app/routes/` | RESTful API，统一 `/api/v1` 前缀 |
+| 业务逻辑 | `backend/app/services/` | 服务层，被路由调用 |
+| 数据模型 | `backend/app/models/` | SQLAlchemy ORM 模型 |
+| 前端页面 | `frontend/src/views/` | Vue 3 组合式 API |
+| 前端 API 封装 | `frontend/src/api/` | Axios 请求封装 |
+| 移动端页面 | `mobile-app/src/screens/` | React Native 页面组件 |
+| 移动端组件 | `mobile-app/src/components/` | 可复用组件 |
+| 离线同步 | `mobile-app/src/sync/` | SQLite + 网络同步引擎 |
+| 数据库初始化 | `backend/migrations/` | SQL Server 初始化脚本 |
 
-## 技术栈
+## CODE MAP
 
-| 层 | 技术 | 版本/说明 |
-|----|------|-----------|
-| 后端框架 | Flask | Python 3.9+ |
-| 数据库 | SQL Server | 2019，端口22626 |
-| ORM | SQLAlchemy | 对象关系映射 |
-| Excel处理 | openpyxl | 导入导出 |
-| 前端框架 | Vue 3 | 组合式API |
-| UI组件 | Element Plus | 管理后台UI |
-| 构建工具 | Vite | 快速开发服务器 |
-| 图表 | ECharts | 数据可视化 |
+| Symbol | Type | Location | Role |
+|--------|------|----------|------|
+| Product | Model | backend/app/models/product.py | 商品信息（条码、款号、面料） |
+| Inventory | Model | backend/app/models/inventory.py | 库存记录（在库/已售） |
+| Order | Model | backend/app/models/order.py | 销售订单 |
+| OrderDetail | Model | backend/app/models/order_detail.py | 订单明细 |
+| ProductService | Service | backend/app/services/product_service.py | 商品 CRUD、条码生成 |
+| SalesService | Service | backend/app/services/sales_service.py | 订单创建、价格调整 |
+| useCartStore | Hook | mobile-app/src/hooks/useCartStore.ts | 购物车状态（Zustand） |
+| AppNavigator | Component | mobile-app/src/navigation/AppNavigator.tsx | 导航结构 |
 
-## 数据库设计
+## CONVENTIONS
 
-### 核心表结构
+- **条码规则**: 商品条码 `SP` + YYYYMMDD + 序号，订单号 `XS` + YYYYMMDD + 序号
+- **金额字段**: 使用 `Numeric(10, 2)` 对应 DECIMAL(10,2)
+- **软删除**: 所有模型使用 `is_active` 字段
+- **统一响应**: `{ code, message, data }` 格式
+- **分页参数**: `page`, `size`
+- **API 前缀**: `/api/v1/`
 
-| 表名 | 说明 | 关键字段 |
-|------|------|----------|
-| products | 商品信息 | barcode(唯一), name, style_no, category, size, color, sale_price |
-| inventory | 库存记录 | product_id, stock_quantity, sold_quantity |
-| orders | 销售订单 | order_no(唯一), total_amount, discount_amount, final_amount |
-| order_details | 订单明细 | order_id, product_id, quantity, unit_price |
-| order_price_adjustments | 价格调整 | order_id, original_price, adjusted_price |
-| system_configs | 系统配置 | config_key, config_value |
+## ANTI-PATTERNS (THIS PROJECT)
 
-### 数据库连接
+- **无 CI/CD 配置**: 没有 GitHub Actions、Makefile、Docker
+- **无测试代码**: 后端有 pytest 依赖但无测试文件
+- **无代码规范配置**: 无 .eslintrc、.editorconfig、pyproject.toml
+- **冗余文件**: mobile-app 同时存在 App.tsx 和 App.js
 
-- 服务器: `172.16.1.166:22626`
-- 数据库: `clothing_inventory_db`
-- 用户: `sa`
-- 初始化脚本: `backend/migrations/init_schema.sql`
+## UNIQUE STYLES
 
-## 开发约定
+- **离线优先**: 移动端支持 SQLite 离线存储 + 自动同步
+- **手动启动**: 各模块通过 start.bat 脚本启动
+- **多端架构**: 后端(Flask) + 前端(Vue 3) + 移动端(React Native)
 
-### 后端
-
-- 路由按模块组织在 `app/routes/` 下
-- 业务逻辑放在 `app/services/`，路由层只做参数校验和响应封装
-- 数据模型使用 SQLAlchemy，定义在 `app/models/`
-- 统一响应格式: `{"code": 200, "message": "success", "data": {}}`
-- API 版本前缀: `/api/v1`
-
-### 前端
-
-- Vue 3 组合式 API
-- API 调用封装在 `src/api/` 下
-- 页面组件在 `src/views/` 下
-- Vite 代理配置将 `/api` 转发到后端 `http://localhost:16601`
-
-### 条码编号规则
-
-- 格式: `SP` + 日期 + 序号 (如: SP20260331001)
-- 订单号格式: `XS` + 日期 + 序号 (如: XS20260331001)
-
-## 启动命令
-
-### 后端
+## COMMANDS
 
 ```bash
-cd backend
-python run.py
-# 或双击 start.bat
-# 服务地址: http://localhost:16601
-# 健康检查: http://localhost:16601/health
+# 后端启动
+cd backend && python run.py  # 或 start.bat
+
+# 前端启动
+cd frontend && npm install && npm run dev  # 或 start.bat
+
+# 移动端启动
+cd mobile-app && npm install && npx expo start  # 或 start.bat
+
+# 一键启动
+StartAll.bat
 ```
 
-### 前端
+## NOTES
 
-```bash
-cd frontend
-npm install  # 首次运行
-npm run dev
-# 或双击 start.bat
-# 访问地址: http://localhost:16701
-```
-
-## 开发里程碑
-
-| 阶段 | 内容 | 预计周期 |
-|------|------|----------|
-| 第一阶段 | 基础框架搭建、数据库建表 | 2周 |
-| 第二阶段 | 商品入库、条码导出、库存管理 | 3-4周 |
-| 第三阶段 | APP扫码销售、价格调整、离线同步 | 2-3周 |
-| 第四阶段 | 数据看板、报表导出 | 1-2周 |
-| 第五阶段 | 测试优化、部署上线 | 1周 |
-
-## 注意事项
-
-- 数据库使用 SQL Server（非规划文档中的 MySQL）
-- 开发环境前后端分离，通过 Vite 代理通信
-- 生产环境需构建前端静态文件，由 Nginx 或 Flask 托管
-- 条码打印通过导出 Excel，由标签打印机配套软件完成
-- 所有金额字段使用 DECIMAL(10,2) 精度
-- 软删除使用 `is_active` 标记，非物理删除
+- 数据库: SQL Server 2019，连接地址 `172.16.1.166:22626`
+- 后端端口: 16601
+- 前端端口: 16701
+- 移动端默认 API: `http://172.16.1.166:16601`
+- 开发阶段: v1.3.8，第五阶段（测试优化、部署上线）进行中

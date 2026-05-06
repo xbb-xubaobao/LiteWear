@@ -130,6 +130,7 @@ const ICON_MAP: Record<string, IconEntry> = {
   'calendar-clock': { library: 'MaterialCommunityIcons', name: 'calendar-clock' },
   'user': { library: 'Ionicons', name: 'person-outline' },
   'payment': { library: 'MaterialCommunityIcons', name: 'credit-card-check-outline' },
+  'clipboard-check': { library: 'MaterialCommunityIcons', name: 'clipboard-check-outline' },
   'discount-tag': { library: 'MaterialCommunityIcons', name: 'tag-heart-outline' },
   'hash': { library: 'Feather', name: 'hash' },
   'tshirt': { library: 'FontAwesome6', name: 'shirt' },

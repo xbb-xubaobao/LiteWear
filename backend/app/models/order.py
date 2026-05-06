@@ -14,7 +14,8 @@ class Order(db.Model):
     total_amount = db.Column(db.Numeric(10, 2), default=0, comment='订单总金额')
     discount_amount = db.Column(db.Numeric(10, 2), default=0, comment='优惠金额')
     final_amount = db.Column(db.Numeric(10, 2), default=0, comment='实收金额')
-    payment_status = db.Column(db.String(20), default='已确认', comment='支付状态')
+    payment_status = db.Column(db.String(20), default='paid', comment='支付状态')
+    order_status = db.Column(db.String(20), default='confirmed', comment='订单状态')
     customer_name = db.Column(db.String(100), comment='客户名')
     express_no = db.Column(db.String(100), comment='快递单号')
     contact_phone = db.Column(db.String(50), comment='联系方式')
@@ -46,6 +47,7 @@ class Order(db.Model):
             'discount_amount': float(self.discount_amount) if self.discount_amount else 0,
             'final_amount': float(self.final_amount) if self.final_amount else 0,
             'payment_status': self.payment_status,
+            'order_status': self.order_status,
             'customer_name': self.customer_name,
             'express_no': self.express_no,
             'contact_phone': self.contact_phone,

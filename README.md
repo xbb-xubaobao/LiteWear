@@ -284,6 +284,42 @@ npx expo start
 
 ## 更新日志
 
+### v1.3.9 (2026-05-06)
+
+**后端 - 订单状态管理增强**:
+- Order 模型新增 `order_status` 字段（confirmed/shipped/completed/cancelled）
+- Order.to_dict() 返回数据新增 `order_status` 字段
+- OrderService.create_order() 支持 `payment_status` 和 `order_status` 参数创建订单
+- OrderService.update_order() 支持更新订单的支付状态和订单状态
+
+**移动端 - 新增状态配置模块**:
+- 新增 `statusConfig.ts` 状态配置文件
+- 统一管理 PaymentStatus 和 OrderStatus 的颜色、标签、背景色配置
+- 新增 `clipboard-check` 图标映射
+
+**移动端 - Order 类型扩展**:
+- 新增 `PaymentStatus` 类型：unpaid/paid/partial/refunded/cancelled
+- 新增 `OrderStatus` 类型：confirmed/shipped/completed/cancelled
+- Order 接口和 OfflineOrder 接口新增 `order_status` 字段
+
+**移动端 - OrderCard 组件增强**:
+- 同时显示支付状态和订单状态标签
+- 布局优化：状态标签横向排列
+
+**移动端 - OrderDetailScreen 增强**:
+- 支持编辑订单状态和支付状态
+- 新增状态选择按钮组（支付状态：未支付/已支付/部分支付；订单状态：确认/发货/完成/取消）
+- 编辑/取消按钮样式优化
+
+**移动端 - OrderListScreen 优化**:
+- 订单统计优化：只统计已支付且非取消状态的订单金额
+- 显示收入订单数量（"共 X 笔，收入 Y 笔"）
+
+**移动端 - HomeScreen 订单确认增强**:
+- 订单确认对话框新增支付状态选择（未支付/已支付/部分支付）
+- 订单确认对话框新增订单状态选择（确认/发货/完成）
+- 提交订单时传递 payment_status 和 order_status 参数
+
 ### v1.3.8 (2026-04-30)
 
 **后端 - 订单管理增强**:

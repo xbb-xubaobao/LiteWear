@@ -73,6 +73,7 @@ export default function OrderListScreen() {
   const [showStartDatePicker, setShowStartDatePicker] = useState(false);
   const [showEndDatePicker, setShowEndDatePicker] = useState(false);
   const [totalSales, setTotalSales] = useState(0);
+  const [revenueCount, setRevenueCount] = useState(0);
 
   const loadOrders = useCallback(async (reset = false) => {
     if (loading) return;
@@ -90,8 +91,18 @@ export default function OrderListScreen() {
 
       const onlineOrders: Order[] = onlineResult.items || [];
 
-      const onlineTotal = onlineOrders.reduce((sum, o) => sum + (o.final_amount || 0), 0);
-      if (reset) setTotalSales(onlineTotal);
+      const isRevenueOrder = (o: Order) => {
+        const paidOk = o.payment_status === 'paid' || o.payment_status === 'partial';
+        const statusOk = o.order_status === 'confirmed' || o.order_status === 'shipped' || o.order_status === 'completed';
+        return paidOk && statusOk;
+      };
+
+      const onlineRevenueOrders = onlineOrders.filter(isRevenueOrder);
+      const onlineTotal = onlineRevenueOrders.reduce((sum, o) => sum + (o.final_amount || 0), 0);
+      if (reset) {
+        setTotalSales(onlineTotal);
+        setRevenueCount(onlineRevenueOrders.length);
+      }
 
       let offlineOrders: Order[] = [];
       if (dbReady && db) {
@@ -107,8 +118,10 @@ export default function OrderListScreen() {
             return false;
           });
         if (reset) {
-          const offlineTotal = offlineOrders.reduce((sum, o) => sum + (o.final_amount || 0), 0);
+          const offlineRevenueOrders = offlineOrders.filter(isRevenueOrder);
+          const offlineTotal = offlineRevenueOrders.reduce((sum, o) => sum + (o.final_amount || 0), 0);
           setTotalSales(onlineTotal + offlineTotal);
+          setRevenueCount(onlineRevenueOrders.length + offlineRevenueOrders.length);
         }
       }
 
@@ -326,7 +339,7 @@ export default function OrderListScreen() {
 
       {orders.length > 0 && (
         <View style={styles.summaryRow}>
-          <Text style={styles.summaryText}>共 {orders.length} 笔订单</Text>
+          <Text style={styles.summaryText}>共 {orders.length} 笔，收入 {revenueCount} 笔</Text>
           <Chip mode="flat" compact style={styles.totalChip} textStyle={{ color: LGColors.primary, lineHeight: 12 }}>
             合计 {totalSales.toFixed(2)} 元
           </Chip>

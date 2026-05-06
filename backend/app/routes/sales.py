@@ -30,7 +30,7 @@ def create_order():
     """
     创建销售订单
     POST /api/v1/sales/orders
-    请求参数：items（商品列表）, discount_amount（优惠金额）, price_adjustments（单品改价列表）, created_by（操作员）
+    请求参数：items（商品列表）, discount_amount（优惠金额）, price_adjustments（单品改价列表）, created_by（操作员）, payment_status（支付状态）, order_status（订单状态）
     """
     data = request.get_json()
     if not data:
@@ -44,11 +44,13 @@ def create_order():
     contact_phone = data.get('contact_phone')
     remarks = data.get('remarks')
     price_adjustments = data.get('price_adjustments', [])
+    payment_status = data.get('payment_status')
+    order_status = data.get('order_status')
 
     if not items:
         return error_response('订单明细不能为空')
 
-    success, result = OrderService.create_order(items, discount_amount, created_by, customer_name, express_no, contact_phone, remarks, price_adjustments)
+    success, result = OrderService.create_order(items, discount_amount, created_by, customer_name, express_no, contact_phone, remarks, price_adjustments, payment_status, order_status)
     if success:
         return success_response(result, '订单创建成功')
     else:

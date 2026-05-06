@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
 import type { Order } from '@/types/order';
 import { formatCurrency, formatDateTime, formatTimestamp } from '@/utils/format';
+import { getPaymentStatusConfig, getOrderStatusConfig } from '@/utils/statusConfig';
 import TouchableGlass from '@/components/TouchableGlass';
 import LGIcon from '@/components/LGIcon';
 import { LGColors, LGRadius, LGShadows, LGSpacing } from '@/theme/liquidGlass';
@@ -10,22 +11,6 @@ import { LGColors, LGRadius, LGShadows, LGSpacing } from '@/theme/liquidGlass';
 interface OrderCardProps {
   order: Order;
   onPress: () => void;
-}
-
-interface PaymentStatusConfig {
-  color: string;
-  label: string;
-  bg: string;
-}
-
-function getPaymentStatusConfig(status: string | undefined): PaymentStatusConfig {
-  const statusMap: Record<string, { color: string; label: string; bg: string }> = {
-    '已确认': { color: LGColors.success, label: '已确认', bg: LGColors.successLight },
-    completed: { color: LGColors.success, label: '已完成', bg: LGColors.successLight },
-    pending: { color: LGColors.warning, label: '待支付', bg: LGColors.warningLight },
-  };
-  const config = statusMap[status || ''];
-  return config || { color: LGColors.textMuted, label: status || '未知', bg: LGColors.bgSurface };
 }
 
 interface DetailItem {
@@ -50,6 +35,7 @@ export default function OrderCard({ order, onPress }: OrderCardProps) {
   }, [order.created_at, order.created_timestamp]);
 
   const paymentStatus = getPaymentStatusConfig(order.payment_status);
+  const orderStatus = getOrderStatusConfig(order.order_status);
 
   const syncStatus = useMemo(() => {
     if (!isOfflineOrder) return null;
@@ -104,6 +90,9 @@ export default function OrderCard({ order, onPress }: OrderCardProps) {
             )}
             <View style={[styles.statusChip, { backgroundColor: paymentStatus.bg }]}>
               <Text style={[styles.statusText, { color: paymentStatus.color }]}>{paymentStatus.label}</Text>
+            </View>
+            <View style={[styles.statusChip, { backgroundColor: orderStatus.bg }]}>
+              <Text style={[styles.statusText, { color: orderStatus.color }]}>{orderStatus.label}</Text>
             </View>
           </View>
         </View>
@@ -215,8 +204,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   statusSection: {
+    flexDirection: 'row',
     alignItems: 'flex-end',
     gap: LGSpacing.xs,
+    marginTop: -1,
+    marginEnd: -3,
   },
   syncBadge: {
     flexDirection: 'row',
@@ -233,11 +225,11 @@ const styles = StyleSheet.create({
   },
   statusChip: {
     paddingHorizontal: LGSpacing.md,
-    paddingVertical: 5,
+    paddingVertical: 4,
     borderRadius: LGRadius.pill,
   },
   statusText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
     letterSpacing: 0.2,
   },

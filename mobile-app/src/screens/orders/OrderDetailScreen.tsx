@@ -4,6 +4,7 @@ import {
   StyleSheet,
   ScrollView,
   TextInput,
+  TouchableOpacity,
 } from 'react-native';
 import {
   Appbar,
@@ -25,7 +26,8 @@ import { getOrderDetail, updateOrderInfo, cancelOrder } from '@/api/sales';
 import { useDatabase } from '@/db/provider';
 import { getAllOfflineOrders, parseOfflineOrder } from '@/db/queries';
 import { formatCurrency, formatDateTime } from '@/utils/format';
-import type { Order, OrderItem, PriceAdjustment } from '@/types/order';
+import { getPaymentStatusConfig, getOrderStatusConfig, paymentStatusOptions, orderStatusOptions } from '@/utils/statusConfig';
+import type { Order, OrderItem, PriceAdjustment, PaymentStatus, OrderStatus } from '@/types/order';
 import { LGColors, LGRadius, LGShadows } from '@/theme/liquidGlass';
 import LGIcon from '@/components/LGIcon';
 
@@ -51,6 +53,8 @@ export default function OrderDetailScreen() {
     contact_phone: '',
     express_no: '',
     remarks: '',
+    payment_status: 'paid' as PaymentStatus,
+    order_status: 'confirmed' as OrderStatus,
   });
 
   useEffect(() => {
@@ -70,6 +74,8 @@ export default function OrderDetailScreen() {
           contact_phone: data.contact_phone || '',
           express_no: data.express_no || '',
           remarks: data.remarks || '',
+          payment_status: data.payment_status || 'paid',
+          order_status: data.order_status || 'confirmed',
         });
         setLoading(false);
         return;
@@ -87,6 +93,8 @@ export default function OrderDetailScreen() {
               contact_phone: parsed.contact_phone || '',
               express_no: parsed.express_no || '',
               remarks: parsed.remarks || '',
+              payment_status: parsed.payment_status || 'paid',
+              order_status: parsed.order_status || 'confirmed',
             });
             setLoading(false);
             return;
@@ -125,6 +133,8 @@ export default function OrderDetailScreen() {
         contact_phone: order.contact_phone || '',
         express_no: order.express_no || '',
         remarks: order.remarks || '',
+        payment_status: order.payment_status || 'paid',
+        order_status: order.order_status || 'confirmed',
       });
     }
     setIsEditing(false);
@@ -186,15 +196,8 @@ export default function OrderDetailScreen() {
     );
   }
 
-  const paymentStatusConfig = (() => {
-    const statusMap: Record<string, { color: string; label: string; bg: string }> = {
-      '已确认': { color: LGColors.success, label: '已确认', bg: LGColors.successLight },
-      completed: { color: LGColors.success, label: '已完成', bg: LGColors.successLight },
-      pending: { color: LGColors.warning, label: '待支付', bg: LGColors.warningLight },
-    };
-    const config = statusMap[order.payment_status || ''];
-    return config || { color: LGColors.textMuted, label: order.payment_status || '未知', bg: LGColors.bgSurface };
-  })();
+  const paymentStatusConfig = getPaymentStatusConfig(order.payment_status);
+  const orderStatusConfig = getOrderStatusConfig(order.order_status);
 
   const itemsSubtotal = order.items?.reduce(
     (sum, item) => sum + item.subtotal,
@@ -345,16 +348,66 @@ export default function OrderDetailScreen() {
             </View>
           )}
 
-          <View style={[styles.infoRow, { marginBottom: -6 }]}>
-            <View style={styles.infoLabelWrapper}>
+          <View style={[styles.infoRow, {alignItems: 'flex-start'}]}>
+            <View style={[styles.infoLabelWrapper, {marginTop: 3}]}>
               <LGIcon name="payment" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
               <Text style={styles.infoLabel}>支付状态</Text>
             </View>
-            <View style={[styles.statusChip, { backgroundColor: paymentStatusConfig.bg }]}>
-              <Text style={[styles.statusText, { color: paymentStatusConfig.color }]}>
-                {paymentStatusConfig.label}
-              </Text>
+            {isEditing ? (
+              <View style={styles.statusSelectRow}>
+                {paymentStatusOptions.map((option) => (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={[
+                      styles.statusSelectBtn,
+                      editForm.payment_status === option.value && { backgroundColor: getPaymentStatusConfig(option.value).bg, borderColor: getPaymentStatusConfig(option.value).color },
+                    ]}
+                    onPress={() => setEditForm({ ...editForm, payment_status: option.value })}
+                  >
+                    <Text style={[styles.statusSelectText, editForm.payment_status === option.value && { color: getPaymentStatusConfig(option.value).color }]}>
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : (
+              <View style={[styles.statusChip, { backgroundColor: paymentStatusConfig.bg }]}>
+                <Text style={[styles.statusText, { color: paymentStatusConfig.color }]}>
+                  {paymentStatusConfig.label}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <View style={[styles.infoRow,{alignItems: 'flex-start', marginBottom: -8}]}>
+            <View style={[styles.infoLabelWrapper, {marginTop: 3}]}>
+              <LGIcon name="clipboard-check" size={14} color={LGColors.textMuted} style={styles.infoLabelIcon} />
+              <Text style={styles.infoLabel}>订单状态</Text>
             </View>
+            {isEditing ? (
+              <View style={styles.statusSelectRow}>
+                {orderStatusOptions.map((option) => (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={[
+                      styles.statusSelectBtn,
+                      editForm.order_status === option.value && { backgroundColor: getOrderStatusConfig(option.value).bg, borderColor: getOrderStatusConfig(option.value).color },
+                    ]}
+                    onPress={() => setEditForm({ ...editForm, order_status: option.value })}
+                  >
+                    <Text style={[styles.statusSelectText, editForm.order_status === option.value && { color: getOrderStatusConfig(option.value).color }]}>
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : (
+              <View style={[styles.statusChip, { backgroundColor: orderStatusConfig.bg }]}>
+                <Text style={[styles.statusText, { color: orderStatusConfig.color }]}>
+                  {orderStatusConfig.label}
+                </Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -500,20 +553,21 @@ export default function OrderDetailScreen() {
               buttonColor={LGColors.error}
               textColor="#fff"
               style={styles.cancelButton}
+              labelStyle={{ fontSize: 15 }}
               icon={({ size }) => (
-                <LGIcon name="close-circle" size={size} color="#fff" />
+                <LGIcon name="delete" size={size} color="#fff" />
               )}
             >
-              取消订单
+              删除订单
             </Button>
         )}
       </ScrollView>
 
       <Portal>
         <Dialog visible={showCancelDialog} onDismiss={() => setShowCancelDialog(false)} style={styles.dialog}>
-          <Dialog.Title style={styles.dialogTitle}>确认退单？</Dialog.Title>
+          <Dialog.Title style={styles.dialogTitle}>确认删除？</Dialog.Title>
           <Dialog.Content>
-            <Text style={styles.dialogContent}>退单后将：</Text>
+            <Text style={styles.dialogContent}>删除订单后将：</Text>
             <Text style={styles.dialogItem}>• 删除订单记录</Text>
             <Text style={styles.dialogItem}>• 恢复商品库存</Text>
             <Text style={styles.dialogWarning}>此操作不可撤销</Text>
@@ -528,11 +582,13 @@ export default function OrderDetailScreen() {
             </Button>
             <Button
               onPress={handleCancelOrder}
-              textColor={LGColors.error}
+              textColor={LGColors.white}
+              buttonColor={LGColors.error}
               loading={cancelling}
+              labelStyle={{ marginHorizontal: 20 }}
               disabled={cancelling}
             >
-              确认退单
+              确认删除
             </Button>
           </Dialog.Actions>
         </Dialog>
@@ -704,14 +760,34 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   statusChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
     borderRadius: LGRadius.pill,
   },
   statusText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
     letterSpacing: 0.2,
+  },
+  statusSelectRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    justifyContent: 'flex-end',
+    maxWidth: '70%',
+  },
+  statusSelectBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: LGColors.border,
+    backgroundColor: LGColors.bgSurface,
+  },
+  statusSelectText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: LGColors.textSecondary,
   },
   itemRow: {
     flexDirection: 'row',
