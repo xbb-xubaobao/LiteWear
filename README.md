@@ -284,6 +284,34 @@ npx expo start
 
 ## 更新日志
 
+### v1.3.10 (2026-05-06)
+
+**后端 - 折扣计算逻辑重构**:
+- 重构 `OrderService.create_order()` 折扣计算逻辑
+- 区分单品改价折扣和整单折扣：总折扣 = 单品改价差值 + 整单折扣
+- `total_amount` 字段修正为商品原价合计（不含改价）
+- 整单折扣记录新增 `exp1` 字段存储精确折扣率小数
+- 修复整单折扣率计算：基于单品调整后金额计算折扣率
+
+**后端 - 数据库字典文档更新**:
+- 完善各表 `exp1~exp6` 扩展字段说明
+- `order_price_adjustments` 表 `exp1` 字段说明为"折扣率小数（如0.8表示八折）"
+
+**移动端 - 购物车折扣计算增强**:
+- `useCartStore` 新增 `originalTotalAmount()` 计算商品原价合计
+- `useCartStore` 新增 `singleItemDiscount()` 计算单品改价总差值
+- `useCartStore` 新增 `totalDiscount()` 计算总折扣（含单品改价+整单折扣）
+- 折扣显示支持负数（退款场景）
+
+**移动端 - HomeScreen 订单提交优化**:
+- 提交订单时使用 `originalTotalAmount` 和 `totalDiscount`
+- 折扣金额显示优化：支持负数折扣显示为"+金额"（退款场景）
+- 折扣金额颜色改为红色（error色）
+
+**移动端 - 折扣判断条件优化**:
+- `OrderCard` 和 `OrderDetailScreen` 折扣判断从 `> 0` 改为 `!= 0`
+- 支持显示负数折扣（退款订单）
+
 ### v1.3.9 (2026-05-06)
 
 **后端 - 订单状态管理增强**:

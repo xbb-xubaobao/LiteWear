@@ -50,7 +50,7 @@ class OrderService:
 
         Args:
             items: 商品列表 [{'product_id': 1, 'quantity': 2, 'unit_price': 100, 'original_price': 100}, ...]
-            discount_amount: 整单优惠金额
+            discount_amount: 总优惠金额（单品改价差价 + 整单折扣）
             created_by: 操作员
             customer_name: 客户名
             express_no: 快递单号
@@ -72,7 +72,7 @@ class OrderService:
 
             order_no = BarcodeService.generate_order_no()
 
-            total_amount = 0
+            total_amount_items = 0
             order_details = []
 
             for item in items:
@@ -89,13 +89,13 @@ class OrderService:
                 if not inventory or inventory.stock_quantity < quantity:
                     return False, f'商品 {product.name} 库存不足'
 
-                if unit_price is None:
-                    unit_price = float(product.sale_price)
                 if original_price is None:
-                    original_price = unit_price
+                    original_price = float(product.sale_price)
+                if unit_price is None:
+                    unit_price = original_price
 
                 subtotal = unit_price * quantity
-                total_amount += original_price * quantity
+                total_amount_items += original_price * quantity
 
                 order_details.append({
                     'product': product,
@@ -116,14 +116,17 @@ class OrderService:
                     quantity = item_data['quantity']
                     single_item_discount += (original_price - adjusted_price) * quantity
 
-            total_discount = discount_amount + single_item_discount
-            final_amount = total_amount - total_discount
+            total_discount = float(discount_amount or 0)
+            order_discount = total_discount - single_item_discount
+            if order_discount < 0:
+                order_discount = 0
+            final_amount = total_amount_items - total_discount
             if final_amount < 0:
                 return False, '优惠金额不能大于订单总金额'
 
             order = Order(
                 order_no=order_no,
-                total_amount=total_amount,
+                total_amount=total_amount_items,
                 discount_amount=total_discount,
                 final_amount=final_amount,
                 payment_status=payment_status or 'paid',
@@ -162,7 +165,8 @@ class OrderService:
                 product_id = adj['product_id']
                 original_price = adj['original_price']
                 adjusted_price = adj['adjusted_price']
-                discount = (original_price - adjusted_price) * next((d['quantity'] for d in order_details if d['product'].id == product_id), 1)
+                quantity = next((d['quantity'] for d in order_details if d['product'].id == product_id), 1)
+                discount = (original_price - adjusted_price) * quantity
                 product = Product.query.filter_by(id=product_id).first()
                 style_no = product.style_no if product else f'ID{product_id}'
                 adjustment = OrderPriceAdjustment(
@@ -175,15 +179,18 @@ class OrderService:
                 )
                 db.session.add(adjustment)
 
-            if discount_amount > 0:
-                discount_rate = round((total_amount - discount_amount) / total_amount * 10, 1)
+            if order_discount > 0:
+                amount_after_item_adj = total_amount_items - single_item_discount
+                discount_rate = round((amount_after_item_adj - order_discount) / amount_after_item_adj * 10, 1) if amount_after_item_adj > 0 else 0
                 discount_rate_display = int(discount_rate) if discount_rate == int(discount_rate) else discount_rate
+                discount_rate_decimal = str(round(1 - order_discount / amount_after_item_adj, 4)) if amount_after_item_adj > 0 else '0'
                 adjustment = OrderPriceAdjustment(
                     order_id=order.id,
-                    original_price=total_amount,
+                    original_price=amount_after_item_adj,
                     adjusted_price=final_amount,
                     adjustment_type='整单折扣',
-                    reason=f'整单{discount_rate_display}折: 优惠 {round(discount_amount, 2)} 元',
+                    reason=f'整单{discount_rate_display}折: 优惠 {round(order_discount, 2)} 元',
+                    exp1=discount_rate_decimal,
                 )
                 db.session.add(adjustment)
 

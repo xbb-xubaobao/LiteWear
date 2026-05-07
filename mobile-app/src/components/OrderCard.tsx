@@ -47,7 +47,7 @@ export default function OrderCard({ order, onPress }: OrderCardProps) {
     };
   }, [isOfflineOrder, order.synced]);
 
-  const hasDiscount = order.discount_amount > 0;
+  const hasDiscount = order.discount_amount != 0;
 
   const detailItems = useMemo<DetailItem[]>(() => {
     const items: DetailItem[] = [];

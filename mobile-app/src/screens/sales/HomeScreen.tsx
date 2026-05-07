@@ -97,7 +97,8 @@ export default function HomeScreen() {
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const setDiscount = useCartStore((state) => state.setDiscount);
   const totalAmount = useCartStore((state) => state.totalAmount());
-  const discountAmount = useCartStore((state) => state.discountAmount());
+  const originalTotalAmount = useCartStore((state) => state.originalTotalAmount());
+  const totalDiscount = useCartStore((state) => state.totalDiscount());
   const finalAmount = useCartStore((state) => state.finalAmount());
   const itemCount = useCartStore((state) => state.itemCount());
   const isEmpty = useCartStore((state) => state.isEmpty());
@@ -183,8 +184,8 @@ export default function HomeScreen() {
       if (isConnected) {
         await createOrder({
           items: orderItems,
-          total_amount: totalAmount,
-          discount_amount: discountAmount,
+          total_amount: originalTotalAmount,
+          discount_amount: totalDiscount,
           final_amount: finalAmount,
           price_adjustments: priceAdjustments,
           created_by: operatorName,
@@ -215,7 +216,7 @@ export default function HomeScreen() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [isEmpty, isConnected, getItemsForSubmission, totalAmount, discountAmount, finalAmount, clearCart, customerName, expressNo, contactPhone, remarks, paymentStatus, orderStatus]);
+  }, [isEmpty, isConnected, getItemsForSubmission, originalTotalAmount, totalDiscount, finalAmount, clearCart, customerName, expressNo, contactPhone, remarks, paymentStatus, orderStatus]);
 
   const handleConfirmSubmit = () => {
     if (isEmpty) return;
@@ -286,12 +287,14 @@ export default function HomeScreen() {
         <View style={styles.summaryContent}>
           <View style={[styles.summaryRow, { marginStart: 5 }]}>
             <Text style={styles.summaryLabel}>商品合计</Text>
-            <Text style={styles.summaryValue}>{formatCurrency(totalAmount)}</Text>
+            <Text style={styles.summaryValue}>{formatCurrency(originalTotalAmount)}</Text>
           </View>
-          {discountAmount > 0 && (
+          {totalDiscount != 0 && (
             <View style={[styles.summaryRow, { marginStart: 5 }]}>
               <Text style={styles.summaryLabel}>优惠金额</Text>
-              <Text style={styles.discountValue}>-{formatCurrency(discountAmount)}</Text>
+              <Text style={styles.discountValue}>
+                {totalDiscount < 0 ? '+' : '-'}{formatCurrency(Math.abs(totalDiscount))}
+              </Text>
             </View>
           )}
           <Divider style={styles.divider} />
@@ -417,8 +420,8 @@ export default function HomeScreen() {
               </View>
             </View>
             <Divider style={styles.dialogDivider} />
-            <Text style={styles.dialogText}>商品合计: {formatCurrency(totalAmount)}</Text>
-            {discountAmount > 0 && <Text style={styles.dialogText}>优惠金额: -{formatCurrency(discountAmount)}</Text>}
+            <Text style={styles.dialogText}>商品合计: {formatCurrency(originalTotalAmount)}</Text>
+            {totalDiscount != 0 && <Text style={[styles.dialogText, { color: LGColors.error}]}>优惠金额: {totalDiscount < 0 ? '+' : '-'}{formatCurrency(Math.abs(totalDiscount))}</Text>}
             <View style={styles.dialogFinalRow}>
               <Text style={styles.dialogFinalLabel}>实收金额: </Text>
               <Text style={styles.dialogFinalValue}>{formatCurrency(finalAmount)}</Text>
@@ -522,7 +525,7 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3 },
   summaryLabel: { color: LGColors.textMuted, fontSize: 14 },
   summaryValue: { fontWeight: '600', color: LGColors.textPrimary, fontSize: 15,marginEnd: 5 },
-  discountValue: { fontWeight: '600', color: LGColors.success, fontSize: 15,marginEnd: 5 },
+  discountValue: { fontWeight: '600', color: LGColors.error, fontSize: 15,marginEnd: 5 },
   divider: { height: 1, marginVertical: 5, backgroundColor: '#ECECEC' },
   finalLabel: { fontWeight: '800', color: LGColors.textPrimary, fontSize: 16, letterSpacing: -0.2 },
   finalValue: { fontWeight: '800', color: LGColors.primary, fontSize: 26, letterSpacing: -0.5 },

@@ -527,11 +527,11 @@ export default function OrderDetailScreen() {
             <Text style={styles.summaryValue}>{formatCurrency(itemsSubtotal)}</Text>
           </View>
 
-          {order.discount_amount > 0 && (
+          {order.discount_amount != 0 && (
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>优惠金额</Text>
               <Text style={[styles.summaryValue, styles.discountValue]}>
-                -{formatCurrency(order.discount_amount)}
+                {order.discount_amount < 0 ? '+' : '-'}{formatCurrency(Math.abs(order.discount_amount))}
               </Text>
             </View>
           )}

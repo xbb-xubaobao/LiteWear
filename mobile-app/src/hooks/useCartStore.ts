@@ -33,7 +33,10 @@ interface CartState {
 
   // Computed
   totalAmount: () => number;
+  originalTotalAmount: () => number;
+  singleItemDiscount: () => number;
   discountAmount: () => number;
+  totalDiscount: () => number;
   finalAmount: () => number;
   itemCount: () => number;
   isEmpty: () => boolean;
@@ -139,6 +142,14 @@ export const useCartStore = create<CartState>((set, get) => ({
     return get().items.reduce((sum, item) => sum + item.subtotal, 0);
   },
 
+  originalTotalAmount: () => {
+    return get().items.reduce((sum, item) => sum + item.original_price * item.quantity, 0);
+  },
+
+  singleItemDiscount: () => {
+    return get().items.reduce((sum, item) => sum + (item.original_price - item.unit_price) * item.quantity, 0);
+  },
+
   discountAmount: () => {
     const { discountType, discountValue, totalAmount } = get();
     if (discountType === 'percentage') {
@@ -147,6 +158,10 @@ export const useCartStore = create<CartState>((set, get) => ({
       return Math.min(discountValue, totalAmount());
     }
     return 0;
+  },
+
+  totalDiscount: () => {
+    return get().singleItemDiscount() + get().discountAmount();
   },
 
   finalAmount: () => {
