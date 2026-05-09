@@ -134,6 +134,7 @@ const ICON_MAP: Record<string, IconEntry> = {
   'discount-tag': { library: 'MaterialCommunityIcons', name: 'tag-heart-outline' },
   'hash': { library: 'Feather', name: 'hash' },
   'tshirt': { library: 'FontAwesome6', name: 'shirt' },
+  'undo': { library: 'Octicons', name: 'trash' },
 };
 
 export default function LGIcon({ name, size = 24, color = '#000', style }: LGIconProps) {

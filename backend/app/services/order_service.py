@@ -491,3 +491,105 @@ class OrderService:
         except Exception as e:
             db.session.rollback()
             return False, f'退单失败: {str(e)}'
+
+    @staticmethod
+    def remove_order_detail(order_id, detail_id):
+        try:
+            order = Order.query.filter_by(id=order_id).first()
+            if not order:
+                return False, f'订单ID {order_id} 不存在'
+
+            detail = OrderDetail.query.filter_by(id=detail_id, order_id=order_id).first()
+            if not detail:
+                return False, f'订单明细ID {detail_id} 不存在'
+
+            inventory = Inventory.query.filter_by(product_id=detail.product_id).first()
+            if inventory:
+                inventory.stock_quantity += detail.quantity
+                inventory.sold_quantity -= detail.quantity
+                inventory.last_updated = datetime.now()
+
+            restored = {
+                'product_id': detail.product_id,
+                'quantity': detail.quantity,
+            }
+
+            OrderPriceAdjustment.query.filter_by(order_detail_id=detail_id).delete()
+            db.session.delete(detail)
+            db.session.flush()
+
+            remaining_details = OrderDetail.query.filter(
+                OrderDetail.order_id == order_id,
+                OrderDetail.id != detail_id,
+            ).all()
+
+            if not remaining_details:
+                OrderPriceAdjustment.query.filter_by(order_id=order_id).delete()
+                db.session.delete(order)
+                db.session.commit()
+                return True, {
+                    'order_deleted': True,
+                    'order_id': order_id,
+                    'restored': restored,
+                }
+
+            item_adj_map = {}
+            for adj in OrderPriceAdjustment.query.filter(
+                OrderPriceAdjustment.order_id == order_id,
+                OrderPriceAdjustment.adjustment_type == '单品改价',
+                OrderPriceAdjustment.order_detail_id.isnot(None),
+            ).all():
+                item_adj_map[adj.order_detail_id] = adj
+
+            new_total = 0
+            single_item_discount = 0
+            for d in remaining_details:
+                adj = item_adj_map.get(d.id)
+                if adj and adj.original_price:
+                    new_total += float(adj.original_price) * d.quantity
+                    if adj.adjusted_price:
+                        single_item_discount += (float(adj.original_price) - float(adj.adjusted_price)) * d.quantity
+                else:
+                    new_total += float(d.subtotal)
+            new_total = round(new_total, 2)
+            single_item_discount = round(single_item_discount, 2)
+
+            order_discount_adj = OrderPriceAdjustment.query.filter(
+                OrderPriceAdjustment.order_id == order_id,
+                OrderPriceAdjustment.order_detail_id == None,
+                OrderPriceAdjustment.adjustment_type == '整单折扣',
+            ).first()
+
+            if order_discount_adj and order_discount_adj.exp1:
+                discount_rate = float(order_discount_adj.exp1)
+                amount_after_item_adj = new_total - single_item_discount
+                new_order_discount = round(amount_after_item_adj * (1 - discount_rate), 2)
+            else:
+                new_order_discount = 0
+
+            new_discount = round(single_item_discount + new_order_discount, 2)
+            new_final = round(new_total - new_discount, 2)
+
+            order.total_amount = new_total
+            order.discount_amount = new_discount
+            order.final_amount = new_final
+
+            if order_discount_adj:
+                order_discount_adj.original_price = new_total - single_item_discount
+                order_discount_adj.adjusted_price = new_final
+                discount_rate_val = float(order_discount_adj.exp1) if order_discount_adj.exp1 else 0
+                discount_rate_display = round(discount_rate_val * 10, 1)
+                discount_rate_display = int(discount_rate_display) if discount_rate_display == int(discount_rate_display) else discount_rate_display
+                order_discount_adj.reason = f'整单{discount_rate_display}折: 优惠 {new_order_discount} 元'
+
+            db.session.commit()
+
+            return True, {
+                'order_deleted': False,
+                'order': order.to_dict(include_details=True),
+                'restored': restored,
+            }
+
+        except Exception as e:
+            db.session.rollback()
+            return False, f'删除订单明细失败: {str(e)}'

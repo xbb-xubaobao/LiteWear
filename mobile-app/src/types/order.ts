@@ -49,6 +49,7 @@ export interface PriceAdjustment {
   adjustment_type: string; // 'single_item' | 'order_discount'
   reason?: string;
   created_at?: string;
+  exp1?: string;
 }
 
 // Offline order schema for SQLite

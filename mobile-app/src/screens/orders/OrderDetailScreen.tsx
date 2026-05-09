@@ -6,6 +6,7 @@ import {
   TextInput,
   TouchableOpacity,
 } from 'react-native';
+import SwipeableRow from '@/components/SwipeableRow';
 import {
   Appbar,
   Text,
@@ -22,7 +23,7 @@ import { useRoute, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { OrdersStackParamList } from '@/navigation/types';
-import { getOrderDetail, updateOrderInfo, cancelOrder } from '@/api/sales';
+import { getOrderDetail, updateOrderInfo, cancelOrder, removeOrderDetail } from '@/api/sales';
 import { useDatabase } from '@/db/provider';
 import { getAllOfflineOrders, parseOfflineOrder } from '@/db/queries';
 import { formatCurrency, formatDateTime } from '@/utils/format';
@@ -48,6 +49,9 @@ export default function OrderDetailScreen() {
   const [cancelling, setCancelling] = useState(false);
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [showRefundDialog, setShowRefundDialog] = useState(false);
+  const [refundTarget, setRefundTarget] = useState<OrderItem | null>(null);
+  const [refunding, setRefunding] = useState(false);
   const [editForm, setEditForm] = useState({
     customer_name: '',
     contact_phone: '',
@@ -146,7 +150,7 @@ export default function OrderDetailScreen() {
     try {
       await cancelOrder(order.id!);
       setShowCancelDialog(false);
-      setSnackbarMessage('订单已退单');
+      setSnackbarMessage('订单已退单删除，商品恢复库存');
       setSnackbarVisible(true);
       setTimeout(() => navigation.goBack(), 1500);
     } catch (err) {
@@ -154,6 +158,30 @@ export default function OrderDetailScreen() {
       setSnackbarVisible(true);
     } finally {
       setCancelling(false);
+    }
+  };
+
+  const handleRemoveDetail = async () => {
+    if (!order || !refundTarget || !refundTarget.id) return;
+    setRefunding(true);
+    try {
+      const result = await removeOrderDetail(order.id!, refundTarget.id);
+      setShowRefundDialog(false);
+      setRefundTarget(null);
+      if (result.order_deleted) {
+        setSnackbarMessage('商品已退款，订单已自动删除');
+        setSnackbarVisible(true);
+        setTimeout(() => navigation.goBack(), 1500);
+      } else {
+        setOrder(result.order!);
+        setSnackbarMessage('商品已退款');
+        setSnackbarVisible(true);
+      }
+    } catch (err) {
+      setSnackbarMessage(err instanceof Error ? err.message : '退款失败');
+      setSnackbarVisible(true);
+    } finally {
+      setRefunding(false);
     }
   };
 
@@ -411,7 +439,7 @@ export default function OrderDetailScreen() {
           </View>
         </View>
 
-        <View style={[styles.card, { paddingBottom: 10 }]}>
+        <View style={[styles.card, { paddingBottom: 6 }]}>
           <View style={styles.cardHeader}>
             <LGIcon name="shopping-bag" size={18} color={LGColors.secondary} style={styles.cardHeaderIcon} />
             <Text style={styles.sectionTitle}>
@@ -420,9 +448,9 @@ export default function OrderDetailScreen() {
           </View>
           <Divider style={[styles.divider, { marginBottom: 5 }]} />
 
-          {order.items?.map((item, index) => (
-            <React.Fragment key={item.id || index}>
-              {index > 0 && <Divider style={styles.itemDivider} />}
+          {order.items?.map((item, index) => {
+            const canSwipe = !isEditing && !!order.id && order.order_status !== 'cancelled' && order.payment_status !== 'refunded';
+            const itemContent = (
               <View style={styles.itemRow}>
                 <View style={styles.itemInfo}>
                   <Text style={styles.itemName} numberOfLines={1}>
@@ -456,9 +484,26 @@ export default function OrderDetailScreen() {
                   <View style={styles.itemQuantityBadge}>
                     <Text style={styles.itemQuantityText}>×{item.quantity}</Text>
                   </View>
-                   <Text style={styles.itemUnitPrice}>
-                    {formatCurrency(item.unit_price)}
-                  </Text>
+                  {(() => {
+                    const adj = order.adjustments?.find(a => a.order_detail_id === item.id);
+                    if (adj && adj.original_price !== item.unit_price) {
+                      return (
+                        <View style={styles.itemPriceRow}>
+                          <Text style={styles.itemOriginalPrice}>
+                            {formatCurrency(adj.original_price)}
+                          </Text>
+                          <Text style={styles.itemAdjustedPrice}>
+                            {formatCurrency(item.unit_price)}
+                          </Text>
+                        </View>
+                      );
+                    }
+                    return (
+                      <Text style={styles.itemUnitPrice}>
+                        {formatCurrency(item.unit_price)}
+                      </Text>
+                    );
+                  })()}
                   <View style={styles.itemSubtotalWrapper}>
                     <Text style={styles.itemSubtotal}>
                       {formatCurrency(item.subtotal)}
@@ -466,8 +511,31 @@ export default function OrderDetailScreen() {
                   </View>
                 </View>
               </View>
-            </React.Fragment>
-          ))}
+            );
+
+            return (
+              <React.Fragment key={item.id || index}>
+                {index > 0 && <Divider style={styles.itemDivider} />}
+                {canSwipe ? (
+                  <SwipeableRow
+                    onAction={() => {
+                      setRefundTarget(item);
+                      setShowRefundDialog(true);
+                    }}
+                    actionContent={
+                      <View style={styles.refundAction}>
+                        <LGIcon name="undo" size={22} color="#fff" />
+                        <Text style={styles.refundActionText}>退款</Text>
+                      </View>
+                    }
+                    actionWidth={80}
+                  >
+                    {itemContent}
+                  </SwipeableRow>
+                ) : itemContent}
+              </React.Fragment>
+            );
+          })}
         </View>
 
         {order.adjustments && order.adjustments.length > 0 && (
@@ -524,7 +592,7 @@ export default function OrderDetailScreen() {
 
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>商品合计</Text>
-            <Text style={styles.summaryValue}>{formatCurrency(itemsSubtotal)}</Text>
+            <Text style={styles.summaryValue}>{formatCurrency(order.total_amount)}</Text>
           </View>
 
           {order.discount_amount != 0 && (
@@ -589,6 +657,49 @@ export default function OrderDetailScreen() {
               disabled={cancelling}
             >
               确认删除
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+
+        <Dialog visible={showRefundDialog} onDismiss={() => !refunding && setShowRefundDialog(false)} style={styles.dialog}>
+          <Dialog.Title style={styles.dialogTitle}>确认退款</Dialog.Title>
+          <Dialog.Content>
+            <Text style={styles.dialogContent}>
+              确定要将 {refundTarget?.product_name || refundTarget?.barcode} 从订单中退款吗？
+            </Text>
+            <Text style={styles.dialogItem}>• 恢复 {refundTarget?.quantity} 件库存</Text>
+            <Text style={styles.dialogItem}>• 退还金额 {formatCurrency(
+              (() => {
+                if (!refundTarget || !order?.adjustments) return refundTarget?.subtotal || 0;
+                const discountAdj = order.adjustments.find(
+                  (a) => a.adjustment_type === '整单折扣' && a.exp1
+                );
+                if (discountAdj?.exp1) {
+                  const rate = parseFloat(discountAdj.exp1);
+                  return Math.round(refundTarget.subtotal * rate * 100) / 100;
+                }
+                return refundTarget.subtotal || 0;
+              })()
+            )}</Text>
+            <Text style={styles.dialogWarning}>此操作不可撤销</Text>
+          </Dialog.Content>
+          <Dialog.Actions style={styles.dialogActions}>
+            <Button
+              onPress={() => setShowRefundDialog(false)}
+              textColor={LGColors.textMuted}
+              disabled={refunding}
+            >
+              取消
+            </Button>
+            <Button
+              onPress={handleRemoveDetail}
+              textColor={LGColors.white}
+              buttonColor={LGColors.error}
+              loading={refunding}
+              labelStyle={{ marginHorizontal: 20 }}
+              disabled={refunding}
+            >
+              确认退款
             </Button>
           </Dialog.Actions>
         </Dialog>
@@ -870,11 +981,27 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     minWidth: 72,
   },
+  itemPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 5,
+    marginEnd: 3,
+  },
+  itemOriginalPrice: {
+    fontSize: 12,
+    color: LGColors.textMuted,
+    textDecorationLine: 'line-through',
+    marginRight: 5,
+  },
+  itemAdjustedPrice: {
+    fontSize: 12,
+    color: LGColors.textPrimary,
+  },
   itemUnitPrice: {
     fontSize: 12,
     marginTop: 5,
     marginEnd: 3,
-    color: LGColors.textMuted,
+    color: LGColors.textPrimary,
   },
   itemSubtotalWrapper: {
     alignItems: 'flex-end',
@@ -882,13 +1009,29 @@ const styles = StyleSheet.create({
   itemSubtotal: {
     fontSize: 17,
     fontWeight: '800',
-    color: LGColors.textPrimary,
+    color: LGColors.primary,
     letterSpacing: -0.2,
   },
   itemDivider: {
     height: 1,
     marginVertical: 6,
     backgroundColor: LGColors.borderSubtle,
+  },
+  refundAction: {
+    backgroundColor: LGColors.error,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 72,
+    borderRadius: 6,
+    marginStart: 8,
+    height: '100%',
+    paddingTop: 6,
+  },
+  refundActionText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: 6,
   },
   adjustmentRow: {
     flexDirection: 'row',

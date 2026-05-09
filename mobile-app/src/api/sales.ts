@@ -133,3 +133,23 @@ export async function cancelOrder(orderId: number): Promise<{
   }>>(`/sales/orders/${orderId}`);
   return unwrapData(response);
 }
+
+// Remove single order detail (refund one item)
+export async function removeOrderDetail(
+  orderId: number,
+  detailId: number
+): Promise<{
+  order_deleted: boolean;
+  order?: Order;
+  order_id?: number;
+  restored: { product_id: number; quantity: number };
+}> {
+  const client = await getApiClient();
+  const response = await client.delete<ApiResponse<{
+    order_deleted: boolean;
+    order?: Order;
+    order_id?: number;
+    restored: { product_id: number; quantity: number };
+  }>>(`/sales/orders/${orderId}/details/${detailId}`);
+  return unwrapData(response);
+}

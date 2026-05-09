@@ -161,6 +161,22 @@ def update_order_info(order_id):
         return error_response(result)
 
 
+@sales_bp.route('/orders/<int:order_id>/details/<int:detail_id>', methods=['DELETE'])
+def remove_order_detail(order_id, detail_id):
+    """
+    删除订单中的单个商品明细
+    DELETE /api/v1/sales/orders/{order_id}/details/{detail_id}
+    """
+    success, result = OrderService.remove_order_detail(order_id, detail_id)
+    if success:
+        if result.get('order_deleted'):
+            return success_response(result, '商品已退款，订单已自动删除')
+        else:
+            return success_response(result, '商品已退款')
+    else:
+        return error_response(result)
+
+
 @sales_bp.route('/orders/<int:order_id>', methods=['DELETE'])
 def cancel_order(order_id):
     """

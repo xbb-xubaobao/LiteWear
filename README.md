@@ -59,6 +59,7 @@ backend/
 | | `POST /api/v1/sales/orders` | 创建销售订单 |
 | | `GET /api/v1/sales/orders` | 订单列表 |
 | | `POST /api/v1/sales/orders/{id}/adjust-price` | 价格调整 |
+| | `DELETE /api/v1/sales/orders/{id}/details/{detail_id}` | 删除订单明细（退款） |
 | | `POST /api/v1/sales/sync/orders` | 离线订单同步 |
 | 报表统计 | `GET /api/v1/reports/dashboard/summary` | 看板统计 |
 | | `GET /api/v1/reports/sales` | 销售报表 |
@@ -179,7 +180,7 @@ mobile-app/
 | 在线提交 | 网络正常时直接调用后端 API |
 | 离线保存 | 无网络时保存到 SQLite，标记待同步 |
 | 自动同步 | 网络恢复/前台激活/每5分钟定时触发 |
-| 订单管理 | 订单列表（日期筛选）、订单详情 |
+| 订单管理 | 订单列表（日期筛选）、订单详情、单商品退款 |
 | 设置管理 | 服务器地址、操作员信息、缓存清理 |
 
 ### 启动方式
@@ -283,6 +284,32 @@ npx expo start
 ---
 
 ## 更新日志
+
+### v1.3.11 (2026-05-09)
+
+**后端 - 订单明细退款接口**:
+- 新增 `DELETE /api/v1/sales/orders/{order_id}/details/{detail_id}` 接口，支持删除订单中的单个商品明细
+- `OrderService.remove_order_detail()` 方法：恢复商品库存、重新计算订单金额和折扣
+- 若订单只剩最后一件商品，删除明细后自动删除整个订单
+- 正确处理单品改价和整单折扣的重算逻辑
+
+**移动端 API (sales.ts)**:
+- 新增 `removeOrderDetail` 接口：删除订单明细（退款单个商品）
+
+**移动端 - SwipeableRow 组件**:
+- 新增 `SwipeableRow.tsx` 可滑动操作组件，支持左右滑动触发自定义操作
+
+**移动端 - 订单详情增强**:
+- 订单商品支持左滑退款操作（SwipeableRow 集成）
+- 退款确认对话框：展示退款商品、恢复库存数量、退还金额
+- 整单折扣场景下退还金额自动按折扣比例计算
+- 退款后自动刷新订单详情，最后一件商品退款后自动返回列表
+- 单品改价商品价格显示优化：原价划线 + 调整后价格
+- 商品小计颜色改为主题色（primary），单价颜色调整
+- LGIcon 新增 `undo` 图标映射
+
+**移动端 - Order 类型扩展**:
+- `PriceAdjustment` 类型新增 `exp1` 字段（折扣率小数）
 
 ### v1.3.10 (2026-05-06)
 
