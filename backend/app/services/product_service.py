@@ -415,8 +415,7 @@ class ProductService:
                     (func.coalesce(Inventory.stock_quantity, 0) + func.coalesce(Inventory.sold_quantity, 0))
                 ).label('total_purchase_amount'),
                 func.sum(
-                    func.coalesce(Product.sale_price, 0) *
-                    func.coalesce(Inventory.sold_quantity, 0)
+                    func.coalesce(Product.sale_price, 0)
                 ).label('total_sale_amount'),
             ).outerjoin(
                 Inventory, Inventory.product_id == Product.id
