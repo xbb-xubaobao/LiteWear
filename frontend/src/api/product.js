@@ -91,3 +91,11 @@ export function exportSelectedProducts(productIds) {
     responseType: 'blob',
   })
 }
+
+// 获取商品管理页汇总统计
+export function getProductDashboardStats() {
+  return request({
+    url: '/products/dashboard-stats',
+    method: 'get',
+  })
+}

@@ -4,7 +4,7 @@
     <div class="page-header">
       <div class="page-header-content">
         <h1 class="page-title">
-          <span class="page-title-icon">◇</span>
+          <span class="page-title-icon"><el-icon><Goods /></el-icon></span>
           商品管理
         </h1>
         <div class="page-actions">
@@ -20,6 +20,81 @@
           <el-button type="primary" @click="showAddDialog">
             + 新增商品
           </el-button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 汇总统计 -->
+    <div class="dashboard-stats">
+      <div class="stats-group">
+        <div class="stats-group-title">商品概览</div>
+        <div class="stats-cards">
+          <div class="stat-card">
+            <div class="stat-value">{{ dashboardStats.total_style_count }}</div>
+            <div class="stat-label">总商品款数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">{{ dashboardStats.total_piece_count }}</div>
+            <div class="stat-label">总商品件数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">{{ dashboardStats.in_stock_style_count }}</div>
+            <div class="stat-label">总在库款数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">{{ dashboardStats.in_stock_piece_count }}</div>
+            <div class="stat-label">总在库件数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">{{ dashboardStats.sold_style_count }}</div>
+            <div class="stat-label">总销售款数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">{{ dashboardStats.sold_piece_count }}</div>
+            <div class="stat-label">总销售件数</div>
+          </div>
+        </div>
+      </div>
+      <div class="stats-group">
+        <div class="stats-group-title">销售分析（按售价）</div>
+        <div class="stats-cards">
+          <div class="stat-card">
+            <div class="stat-value">¥{{ dashboardStats.total_purchase_amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
+            <div class="stat-label">总进货金额</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value sale">¥{{ dashboardStats.total_sale_amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
+            <div class="stat-label">总销售金额</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" :class="dashboardStats.total_profit_amount >= 0 ? 'profit' : 'loss'">¥{{ dashboardStats.total_profit_amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
+            <div class="stat-label">总利润金额</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" :class="dashboardStats.total_profit_rate >= 0 ? 'profit' : 'loss'">{{ dashboardStats.total_profit_rate }}%</div>
+            <div class="stat-label">总利润率</div>
+          </div>
+        </div>
+      </div>
+      <div class="stats-group">
+        <div class="stats-group-title">实际成交</div>
+        <div class="stats-cards">
+          <div class="stat-card">
+            <div class="stat-value sale">¥{{ dashboardStats.actual_sold_amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
+            <div class="stat-label">总已售金额</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">¥{{ dashboardStats.actual_sold_purchase_amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
+            <div class="stat-label">总已售进货金额</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" :class="dashboardStats.actual_sold_profit >= 0 ? 'profit' : 'loss'">¥{{ dashboardStats.actual_sold_profit?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
+            <div class="stat-label">总已售利润</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" :class="dashboardStats.actual_sold_profit_rate >= 0 ? 'profit' : 'loss'">{{ dashboardStats.actual_sold_profit_rate }}%</div>
+            <div class="stat-label">总已售利润率</div>
+          </div>
         </div>
       </div>
     </div>
@@ -77,9 +152,9 @@
       >
         <el-table-column type="selection" width="50" fixed />
         <el-table-column prop="style_no" label="款号" width="100" fixed show-overflow-tooltip />
-        <el-table-column prop="name" label="商品名称" width="150" fixed show-overflow-tooltip />
-        <el-table-column prop="barcode" label="条码" width="140" show-overflow-tooltip />
-        <el-table-column prop="created_at" label="入库时间" width="160" />
+        <el-table-column prop="name" label="商品名称" width="200" fixed show-overflow-tooltip />
+        <el-table-column prop="created_at" label="入库时间" width="150" />
+        <el-table-column prop="color" label="颜色" width="70" />
         <el-table-column prop="purchase_price" label="进货价" width="90">
           <template #default="{ row }">
             <span class="price">¥{{ row.purchase_price }}</span>
@@ -92,25 +167,33 @@
         </el-table-column>
         <el-table-column prop="stock_quantity" label="库存" width="70">
           <template #default="{ row }">
-            <el-tag :type="row.stock_quantity > 0 ? 'success' : 'danger'" size="small">
+            <el-tag :type="row.stock_quantity > 0 ? 'success' : 'danger'">
               {{ row.stock_quantity }}
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column prop="sold_quantity" label="已售" width="70">
+          <template #default="{ row }">
+            <el-tag :type="row.sold_quantity > 0 ? 'warning' : 'info'">
+              {{ row.sold_quantity || 0 }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="export_count" label="导出次数" width="80" />
-        <el-table-column prop="category" label="类别" width="80" show-overflow-tooltip />
-        <el-table-column prop="color" label="颜色" width="70" />
+        <el-table-column prop="barcode" label="条码" width="120" show-overflow-tooltip />
+        <el-table-column prop="category" label="类别" width="100" show-overflow-tooltip />
         <el-table-column prop="size" label="尺码" width="70" />
-        <el-table-column prop="fabric1" label="面料1" width="80" show-overflow-tooltip />
+        <el-table-column prop="fabric1" label="面料1" width="100" show-overflow-tooltip />
         <el-table-column prop="fabric1_ratio" label="比例" width="60" />
-        <el-table-column prop="fabric2" label="面料2" width="80" show-overflow-tooltip />
+        <el-table-column prop="fabric2" label="面料2" width="100" show-overflow-tooltip />
         <el-table-column prop="fabric2_ratio" label="比例" width="60" />
-        <el-table-column prop="fabric3" label="面料3" width="80" show-overflow-tooltip />
+        <el-table-column prop="fabric3" label="面料3" width="100" show-overflow-tooltip />
         <el-table-column prop="fabric3_ratio" label="比例" width="60" />
-        <el-table-column prop="fabric4" label="面料4" width="80" show-overflow-tooltip />
+        <el-table-column prop="fabric4" label="面料4" width="100" show-overflow-tooltip />
         <el-table-column prop="fabric4_ratio" label="比例" width="60" />
-        <el-table-column prop="fabric5" label="面料5" width="80" show-overflow-tooltip />
+        <el-table-column prop="fabric5" label="面料5" width="100" show-overflow-tooltip />
         <el-table-column prop="fabric5_ratio" label="比例" width="60" />
+        <el-table-column prop="updated_at" label="更新时间" width="150" />
         <el-table-column label="操作" width="120" fixed="right">
           <template #default="{ row }">
             <el-button size="small" type="primary" link @click.stop="editProduct(row)">编辑</el-button>
@@ -140,7 +223,7 @@
       width="900px"
       destroy-on-close
     >
-      <el-form :model="form" label-width="100px" :rules="rules" ref="formRef">
+      <el-form :model="form" label-width="90px" :rules="rules" ref="formRef">
         <!-- 款号放第一位 -->
         <el-row :gutter="20">
           <el-col :span="12">
@@ -149,117 +232,145 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
+            <el-form-item label="条码">
+              <el-input v-model="form.barcode" placeholder="自动生成" disabled />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20">
+          <el-col :span="24">
             <el-form-item label="商品名称" prop="name">
               <el-input v-model="form.name" placeholder="请输入商品名称" />
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="条码">
-              <el-input v-model="form.barcode" placeholder="留空自动生成" />
+        <el-form-item label="类别">
+          <el-input v-model="form.category" placeholder="请输入类别" />
+          <div class="quick-tags">
+            <div v-for="group in categoryGroups" :key="group.label" class="quick-tag-group">
+              <span class="quick-tag-group-label">{{ group.label }}</span>
+              <div class="quick-tag-list">
+                <span
+                  v-for="item in group.items"
+                  :key="item"
+                  :class="['quick-tag', form.category === item && 'quick-tag-active']"
+                  @click="form.category = item"
+                >{{ item }}</span>
+              </div>
+            </div>
+          </div>
+        </el-form-item>
+        <el-form-item label="颜色">
+          <el-input v-model="form.color" placeholder="请输入颜色" />
+          <div class="quick-tags flat">
+            <span
+              v-for="item in colorOptions"
+              :key="item"
+              :class="['quick-tag', form.color === item && 'quick-tag-active']"
+              @click="form.color = item"
+            >{{ item }}</span>
+          </div>
+        </el-form-item>
+        <el-form-item label="尺码">
+          <el-input v-model="form.size" placeholder="请输入尺码" />
+          <div class="quick-tags flat">
+            <span
+              v-for="item in sizeOptions"
+              :key="item"
+              :class="['quick-tag', form.size === item && 'quick-tag-active']"
+              @click="form.size = item"
+            >{{ item }}</span>
+          </div>
+        </el-form-item>
+        <el-form-item label="供应商">
+          <el-input v-model="form.supplier" placeholder="请输入供应商" />
+          <div class="quick-tags flat">
+            <span
+              v-for="item in supplierOptions"
+              :key="item"
+              :class="['quick-tag', form.supplier === item && 'quick-tag-active']"
+              @click="form.supplier = item"
+            >{{ item }}</span>
+          </div>
+        </el-form-item>
+
+        <el-divider content-position="left" style="margin-top: 50px;">价格与库存</el-divider>
+
+        <el-row :gutter="10">
+          <el-col :span="8">
+            <el-form-item label="进货价">
+              <el-input-number v-model="form.purchase_price" :min="0" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :span="8">
+            <el-form-item label="销售价">
+              <el-input-number v-model="form.sale_price" :min="0" :precision="2" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
             <el-form-item label="初始库存" v-if="!isEdit">
               <el-input-number v-model="form.stock_quantity" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="类别">
-              <el-input v-model="form.category" placeholder="请输入类别" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="颜色">
-              <el-input v-model="form.color" placeholder="请输入颜色" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="尺码">
-              <el-input v-model="form.size" placeholder="请输入尺码" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="供应商">
-              <el-input v-model="form.supplier" placeholder="请输入供应商" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="进货价">
-              <el-input-number v-model="form.purchase_price" :min="0" :precision="2" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="销售价">
-              <el-input-number v-model="form.sale_price" :min="0" :precision="2" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        
+
         <el-divider content-position="left">面料信息</el-divider>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :span="15">
             <el-form-item label="面料1">
               <el-input v-model="form.fabric1" placeholder="请输入面料1" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
-            <el-form-item label="面料1比例">
+          <el-col :span="9">
+            <el-form-item label="比例">
               <el-input v-model="form.fabric1_ratio" placeholder="如：60%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :span="15">
             <el-form-item label="面料2">
               <el-input v-model="form.fabric2" placeholder="请输入面料2" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
-            <el-form-item label="面料2比例">
+          <el-col :span="9">
+            <el-form-item label="比例">
               <el-input v-model="form.fabric2_ratio" placeholder="如：40%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :span="15">
             <el-form-item label="面料3">
               <el-input v-model="form.fabric3" placeholder="请输入面料3" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
-            <el-form-item label="面料3比例">
+          <el-col :span="9">
+            <el-form-item label="比例">
               <el-input v-model="form.fabric3_ratio" placeholder="如：30%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :span="15">
             <el-form-item label="面料4">
               <el-input v-model="form.fabric4" placeholder="请输入面料4" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
-            <el-form-item label="面料4比例">
+          <el-col :span="9">
+            <el-form-item label="比例">
               <el-input v-model="form.fabric4_ratio" placeholder="如：20%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :span="15">
             <el-form-item label="面料5">
               <el-input v-model="form.fabric5" placeholder="请输入面料5" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
-            <el-form-item label="面料5比例">
+          <el-col :span="9">
+            <el-form-item label="比例">
               <el-input v-model="form.fabric5_ratio" placeholder="如：10%" />
             </el-form-item>
           </el-col>
@@ -290,7 +401,22 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getProductList, createProduct, updateProduct, deleteProduct as deleteProductApi, exportSelectedProducts, generateStyleNo } from '@/api/product'
+import { Goods } from '@element-plus/icons-vue'
+import { getProductList, createProduct, updateProduct, deleteProduct as deleteProductApi, exportSelectedProducts, generateStyleNo, getProductDashboardStats } from '@/api/product'
+
+const categoryGroups = [
+  { label: '上装', items: ['T恤', '长袖', '衬衫/罩衫', '针织', '毛衣', '卫衣/帽衫', '打底衫', '吊带'] },
+  { label: '裤装', items: ['牛仔裤', '休闲裤', '阔腿裤', '打底裤', '短裤', '西裤'] },
+  { label: '外套', items: ['羽绒服', '棉服', '皮衣', '夹克', '牛仔外套', '西装', '风衣', '大衣', '防晒衣'] },
+  { label: '裙装', items: ['连衣裙', '半身裙', '短裙', '长裙', 'A字裙'] },
+  { label: '其他', items: ['套装', '两件套', '包包', '帆布包', '围巾', '袜子', '首饰'] },
+]
+
+const colorOptions = ['黑', '白', '灰', '红', '黄', '蓝', '藏青', '棕', '杏色', '米色', '绿色', '粉色', '紫色', '卡其', '酒红', '深蓝', '深灰', '浅灰']
+
+const sizeOptions = ['均码', 'XS', 'S', 'M', 'L', 'XL', 'XXL']
+
+const supplierOptions = ['批发店铺', '批发微信', '淘宝', '一手APP', '阿里巴巴', '合伙人']
 
 const tableRef = ref(null)
 const products = ref([])
@@ -303,6 +429,22 @@ const currentPage = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
 const selectedProducts = ref([])
+const dashboardStats = ref({
+  total_style_count: 0,
+  total_piece_count: 0,
+  in_stock_style_count: 0,
+  in_stock_piece_count: 0,
+  sold_style_count: 0,
+  sold_piece_count: 0,
+  total_purchase_amount: 0,
+  total_sale_amount: 0,
+  total_profit_amount: 0,
+  total_profit_rate: 0,
+  actual_sold_amount: 0,
+  actual_sold_purchase_amount: 0,
+  actual_sold_profit: 0,
+  actual_sold_profit_rate: 0,
+})
 
 const dialogVisible = ref(false)
 const isEdit = ref(false)
@@ -323,10 +465,10 @@ const defaultForm = {
   style_no: '',
   category: '',
   color: '',
-  size: '',
+  size: '均码',
   purchase_price: 0,
   sale_price: 0,
-  supplier: '',
+  supplier: '批发微信',
   stock_quantity: 1,
   fabric1: '',
   fabric1_ratio: '',
@@ -347,6 +489,15 @@ const form = ref({ ...defaultForm })
 const rules = {
   name: [{ required: true, message: '请输入商品名称', trigger: 'blur' }],
   style_no: [{ required: true, message: '请输入款号', trigger: 'blur' }],
+}
+
+const loadDashboardStats = async () => {
+  try {
+    const res = await getProductDashboardStats()
+    dashboardStats.value = res.data
+  } catch (error) {
+    console.error('加载汇总统计失败:', error)
+  }
 }
 
 const loadProducts = async () => {
@@ -428,7 +579,7 @@ const handleCopy = async () => {
   form.value = {
     ...source,
     barcode: '',
-    name: source.name + ' (副本)',
+    name: source.name,
     stock_quantity: 1,
   }
   
@@ -443,9 +594,63 @@ const handleCopy = async () => {
   dialogVisible.value = true
 }
 
+const validateFabrics = () => {
+  const fabrics = [
+    { name: form.value.fabric1, ratio: form.value.fabric1_ratio, label: '面料1' },
+    { name: form.value.fabric2, ratio: form.value.fabric2_ratio, label: '面料2' },
+    { name: form.value.fabric3, ratio: form.value.fabric3_ratio, label: '面料3' },
+    { name: form.value.fabric4, ratio: form.value.fabric4_ratio, label: '面料4' },
+    { name: form.value.fabric5, ratio: form.value.fabric5_ratio, label: '面料5' },
+  ]
+
+  // 1. 面料和比例成组验证：有面料无比例 或 有比例无面料 都报错
+  for (const f of fabrics) {
+    if (f.name && !f.ratio) {
+      ElMessage.error(`${f.label}已填写，请填写对应比例`)
+      return false
+    }
+    if (f.ratio && !f.name) {
+      ElMessage.error(`${f.label}比例已填写，请填写对应面料名称`)
+      return false
+    }
+  }
+
+  // 2. 比例求和必须为100（仅对有面料的组计算）
+  const validRatios = fabrics.filter(f => f.name && f.ratio)
+  if (validRatios.length > 0) {
+    let sum = 0
+    for (const f of validRatios) {
+      const num = parseFloat(f.ratio.replace('%', ''))
+      if (isNaN(num)) {
+        ElMessage.error(`${f.label}比例格式不正确，请输入数字`)
+        return false
+      }
+      sum += num
+    }
+    if (Math.abs(sum - 100) > 0.01) {
+      ElMessage.error(`面料比例之和必须为100%，当前为${sum}%`)
+      return false
+    }
+
+    // 3. 比例有值但没有%号时，自动补上%
+    const ratioFields = ['fabric1_ratio', 'fabric2_ratio', 'fabric3_ratio', 'fabric4_ratio', 'fabric5_ratio']
+    for (const field of ratioFields) {
+      const val = form.value[field]
+      if (val && !val.includes('%')) {
+        form.value[field] = val + '%'
+      }
+    }
+  }
+
+  return true
+}
+
 const submitForm = async () => {
   try {
     await formRef.value.validate()
+
+    if (!validateFabrics()) return
+
     submitting.value = true
 
     if (isEdit.value) {
@@ -505,6 +710,7 @@ const handleExportSelected = async () => {
 }
 
 onMounted(() => {
+  loadDashboardStats()
   loadProducts()
 })
 </script>
@@ -520,8 +726,8 @@ onMounted(() => {
 }
 
 .page-header {
-  margin-bottom: var(--space-xl);
-  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -547,9 +753,13 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  background-color: var(--color-accent-light);
   border-radius: var(--radius-md);
   color: var(--color-accent);
+  font-size: 20px;
+}
+
+.page-title-icon .el-icon {
   font-size: 20px;
 }
 
@@ -561,10 +771,10 @@ onMounted(() => {
 .search-bar {
   display: flex;
   gap: var(--space-md);
-  margin-bottom: var(--space-xl);
+  margin-bottom: var(--space-md);
   flex-wrap: wrap;
   align-items: center;
-  padding: var(--space-lg);
+  padding: var(--space-md);
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
@@ -607,7 +817,27 @@ onMounted(() => {
   background-color: var(--color-bg-hover) !important;
 }
 
+.table-wrapper :deep(.el-table__row.current-row > td),
+.table-wrapper :deep(.el-table__row.el-table__row--striped.current-row > td) {
+  background-color: #F4F2EA !important;
+}
+
+.table-wrapper :deep(.el-table__row.selected > td) {
+  background-color: #F4F2EA !important;
+}
+
+.table-wrapper :deep(.el-checkbox__input.is-checked + .el-checkbox__label) {
+  color: var(--color-accent);
+}
+
+.table-wrapper :deep(.el-checkbox__input.is-checked .el-checkbox__inner),
+.table-wrapper :deep(.el-checkbox__input.is-indeterminate .el-checkbox__inner) {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
 .price {
+  font-size: 14px;
   font-weight: 500;
   color: var(--color-text-secondary);
 }
@@ -619,34 +849,140 @@ onMounted(() => {
 .pagination-wrapper {
   display: flex;
   justify-content: center;
-  padding: var(--space-xl);
+  padding: var(--space-md);
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  margin-top: var(--space-lg);
-}
-
-/* 对话框样式 */
-:deep(.el-dialog) {
-  border-radius: var(--radius-xl);
-}
-
-:deep(.el-dialog__header) {
-  background: linear-gradient(135deg, var(--color-bg-warm), var(--color-bg-card));
-  padding: var(--space-xl);
-  margin: 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-:deep(.el-dialog__title) {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--color-text-primary);
+  margin-top: var(--space-md);
 }
 
 :deep(.el-divider__text) {
   color: var(--color-accent);
   font-weight: 500;
+}
+
+.quick-tags {
+  margin-top: 6px;
+}
+
+.quick-tags.flat {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: 2px;
+  gap: 6px;
+}
+
+.quick-tag-group {
+  margin-left: 6px;
+  margin-bottom: 0px;
+}
+
+.quick-tag-group-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  letter-spacing: 0.5px;
+  margin-bottom: 0px;
+  display: block;
+}
+
+.quick-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quick-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 12px;
+  line-height: 18px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.quick-tag:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.quick-tag-active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.quick-tag-active:hover {
+  opacity: 0.85;
+  color: #fff;
+}
+
+.dashboard-stats {
+  display: flex;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.stats-group {
+  flex: 1;
+  min-width: 280px;
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  padding: var(--space-md);
+}
+
+.stats-group-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-sm);
+  letter-spacing: 0.5px;
+}
+
+.stats-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.stat-card {
+  flex: 1;
+  min-width: 80px;
+  text-align: center;
+  padding: var(--space-sm) var(--space-xs);
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  line-height: 1.3;
+}
+
+.stat-value.sale {
+  color: var(--color-success);
+}
+
+.stat-value.profit {
+  color: var(--color-success);
+}
+
+.stat-value.loss {
+  color: var(--color-danger);
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-top: 2px;
 }
 </style>

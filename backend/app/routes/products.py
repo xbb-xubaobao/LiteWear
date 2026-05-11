@@ -80,6 +80,19 @@ def get_product_summary():
         return error_response(result)
 
 
+@products_bp.route('/dashboard-stats', methods=['GET'])
+def get_dashboard_stats():
+    """
+    商品管理页汇总统计（14个指标）
+    GET /api/v1/products/dashboard-stats
+    """
+    success, result = ProductService.get_dashboard_stats()
+    if success:
+        return success_response(result)
+    else:
+        return error_response(result)
+
+
 @products_bp.route('/<barcode>', methods=['GET'])
 def get_product_by_barcode(barcode):
     """

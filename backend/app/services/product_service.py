@@ -5,6 +5,8 @@ from sqlalchemy import or_, func
 from app import db
 from app.models.product import Product
 from app.models.inventory import Inventory
+from app.models.order import Order
+from app.models.order_detail import OrderDetail
 from app.services.barcode_service import BarcodeService
 
 
@@ -389,3 +391,114 @@ class ProductService:
             }
         except Exception as e:
             return False, f'获取商品汇总失败: {str(e)}'
+
+    @staticmethod
+    def get_dashboard_stats():
+        """
+        获取商品管理页汇总统计（14个指标）
+
+        Returns:
+            (success, result): 成功返回 (True, stats_dict)，失败返回 (False, error_message)
+        """
+        try:
+            # === 商品+库存维度 ===
+            stats = db.session.query(
+                func.count(func.distinct(Product.style_no)).label('total_style_count'),
+                func.sum(
+                    func.coalesce(Inventory.stock_quantity, 0) +
+                    func.coalesce(Inventory.sold_quantity, 0)
+                ).label('total_piece_count'),
+                func.sum(func.coalesce(Inventory.stock_quantity, 0)).label('in_stock_piece_count'),
+                func.sum(func.coalesce(Inventory.sold_quantity, 0)).label('sold_piece_count'),
+                func.sum(
+                    func.coalesce(Product.purchase_price, 0) *
+                    (func.coalesce(Inventory.stock_quantity, 0) + func.coalesce(Inventory.sold_quantity, 0))
+                ).label('total_purchase_amount'),
+                func.sum(
+                    func.coalesce(Product.sale_price, 0) *
+                    func.coalesce(Inventory.sold_quantity, 0)
+                ).label('total_sale_amount'),
+            ).outerjoin(
+                Inventory, Inventory.product_id == Product.id
+            ).filter(
+                Product.is_active == 1
+            ).first()
+
+            total_style_count = int(stats.total_style_count or 0)
+            total_piece_count = int(stats.total_piece_count or 0)
+            in_stock_piece_count = int(stats.in_stock_piece_count or 0)
+            sold_piece_count = int(stats.sold_piece_count or 0)
+            total_purchase_amount = float(stats.total_purchase_amount or 0)
+            total_sale_amount = float(stats.total_sale_amount or 0)
+
+            in_stock_style_count = db.session.query(
+                func.count(func.distinct(Product.style_no))
+            ).join(
+                Inventory, Inventory.product_id == Product.id
+            ).filter(
+                Product.is_active == 1,
+                Inventory.stock_quantity > 0
+            ).scalar() or 0
+            in_stock_style_count = int(in_stock_style_count)
+
+            sold_style_count = db.session.query(
+                func.count(func.distinct(Product.style_no))
+            ).join(
+                Inventory, Inventory.product_id == Product.id
+            ).filter(
+                Product.is_active == 1,
+                Inventory.sold_quantity > 0
+            ).scalar() or 0
+            sold_style_count = int(sold_style_count)
+
+            total_profit_amount = total_sale_amount - total_purchase_amount
+            total_profit_rate = round(
+                (total_profit_amount / total_purchase_amount * 100) if total_purchase_amount > 0 else 0, 2
+            )
+
+            # === 订单维度 ===
+            actual_sold_amount = db.session.query(
+                func.sum(func.coalesce(Order.final_amount, 0))
+            ).filter(
+                Order.order_status != 'cancelled'
+            ).scalar() or 0
+            actual_sold_amount = float(actual_sold_amount)
+
+            actual_sold_purchase_amount = db.session.query(
+                func.sum(
+                    func.coalesce(Product.purchase_price, 0) *
+                    func.coalesce(OrderDetail.quantity, 0)
+                )
+            ).join(
+                OrderDetail, OrderDetail.product_id == Product.id
+            ).join(
+                Order, Order.id == OrderDetail.order_id
+            ).filter(
+                Product.is_active == 1,
+                Order.order_status != 'cancelled'
+            ).scalar() or 0
+            actual_sold_purchase_amount = float(actual_sold_purchase_amount)
+
+            actual_sold_profit = actual_sold_amount - actual_sold_purchase_amount
+            actual_sold_profit_rate = round(
+                (actual_sold_profit / actual_sold_purchase_amount * 100) if actual_sold_purchase_amount > 0 else 0, 2
+            )
+
+            return True, {
+                'total_style_count': total_style_count,
+                'total_piece_count': total_piece_count,
+                'in_stock_style_count': in_stock_style_count,
+                'in_stock_piece_count': in_stock_piece_count,
+                'sold_style_count': sold_style_count,
+                'sold_piece_count': sold_piece_count,
+                'total_purchase_amount': round(total_purchase_amount, 2),
+                'total_sale_amount': round(total_sale_amount, 2),
+                'total_profit_amount': round(total_profit_amount, 2),
+                'total_profit_rate': total_profit_rate,
+                'actual_sold_amount': round(actual_sold_amount, 2),
+                'actual_sold_purchase_amount': round(actual_sold_purchase_amount, 2),
+                'actual_sold_profit': round(actual_sold_profit, 2),
+                'actual_sold_profit_rate': actual_sold_profit_rate,
+            }
+        except Exception as e:
+            return False, f'获取商品汇总统计失败: {str(e)}'
