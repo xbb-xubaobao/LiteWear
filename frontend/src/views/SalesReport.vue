@@ -2,7 +2,7 @@
   <div class="sales-report">
     <div class="page-header">
       <h1 class="page-title">
-        <span class="page-title-icon">▥</span>
+        <span class="page-title-icon"><el-icon><TrendCharts /></el-icon></span>
         销售报表
       </h1>
     </div>
@@ -71,6 +71,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { TrendCharts } from '@element-plus/icons-vue'
 import { getSalesReport } from '@/api/report'
 
 const reportData = ref([])
@@ -132,8 +133,8 @@ onMounted(() => {
 }
 
 .page-header {
-  margin-bottom: var(--space-xl);
-  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -153,17 +154,21 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  background-color: var(--color-accent-light);
   border-radius: var(--radius-md);
   color: var(--color-accent);
+  font-size: 20px;
+}
+
+.page-title-icon .el-icon {
   font-size: 20px;
 }
 
 .search-bar {
   display: flex;
   gap: var(--space-md);
-  margin-bottom: var(--space-xl);
-  padding: var(--space-lg);
+  margin-bottom: var(--space-md);
+  padding: var(--space-md);
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
@@ -176,27 +181,15 @@ onMounted(() => {
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-lg);
-  margin-bottom: var(--space-xl);
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
 }
 
 .stat-card {
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
-  padding: var(--space-xl);
+  padding: var(--space-md);
   border: 1px solid var(--color-border);
-  position: relative;
-  overflow: hidden;
-}
-
-.stat-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--color-accent), transparent);
 }
 
 .stat-label {
@@ -224,10 +217,10 @@ onMounted(() => {
 .pagination-wrapper {
   display: flex;
   justify-content: center;
-  padding: var(--space-xl);
+  padding: var(--space-md);
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  margin-top: var(--space-lg);
+  margin-top: var(--space-md);
 }
 </style>

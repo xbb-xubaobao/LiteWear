@@ -2,7 +2,7 @@
   <div class="financial-report">
     <div class="page-header">
       <h1 class="page-title">
-        <span class="page-title-icon">▦</span>
+        <span class="page-title-icon"><el-icon><PieChart /></el-icon></span>
         财务报表
       </h1>
     </div>
@@ -48,6 +48,7 @@
 <script setup>
 import { ref, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
+import { PieChart } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 import { getFinancialReport } from '@/api/report'
 
@@ -165,8 +166,8 @@ onMounted(() => {
 }
 
 .page-header {
-  margin-bottom: var(--space-xl);
-  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -186,17 +187,21 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  background-color: var(--color-accent-light);
   border-radius: var(--radius-md);
   color: var(--color-accent);
+  font-size: 20px;
+}
+
+.page-title-icon .el-icon {
   font-size: 20px;
 }
 
 .search-bar {
   display: flex;
   gap: var(--space-md);
-  margin-bottom: var(--space-xl);
-  padding: var(--space-lg);
+  margin-bottom: var(--space-md);
+  padding: var(--space-md);
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
@@ -209,27 +214,15 @@ onMounted(() => {
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-lg);
-  margin-bottom: var(--space-xl);
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
 }
 
 .stat-card {
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
-  padding: var(--space-xl);
+  padding: var(--space-md);
   border: 1px solid var(--color-border);
-  position: relative;
-  overflow: hidden;
-}
-
-.stat-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--color-accent), transparent);
 }
 
 .stat-label {
@@ -251,7 +244,7 @@ onMounted(() => {
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  padding: var(--space-xl);
+  padding: var(--space-md);
 }
 
 .chart-title {
@@ -259,7 +252,7 @@ onMounted(() => {
   font-size: 18px;
   font-weight: 600;
   color: var(--color-text-primary);
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
 }
 
 .chart-body {

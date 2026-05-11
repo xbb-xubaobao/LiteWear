@@ -3,7 +3,7 @@
     <!-- 页面头部 -->
     <div class="page-header">
       <h1 class="page-title">
-        <span class="page-title-icon">◈</span>
+        <span class="page-title-icon"><el-icon><DataAnalysis /></el-icon></span>
         数据看板
       </h1>
     </div>
@@ -76,6 +76,7 @@
 <script setup>
 import { ref, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
+import { DataAnalysis } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 import { getDashboardSummary } from '@/api/report'
 import { exportProducts } from '@/api/product'
@@ -201,7 +202,7 @@ onMounted(() => {
 }
 
 .page-header {
-  margin-bottom: var(--space-xl);
+  margin-bottom: var(--space-md);
 }
 
 .page-title {
@@ -220,37 +221,29 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  background-color: var(--color-accent-light);
   border-radius: var(--radius-md);
   color: var(--color-accent);
+  font-size: 20px;
+}
+
+.page-title-icon .el-icon {
   font-size: 20px;
 }
 
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-lg);
-  margin-bottom: var(--space-xl);
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
 }
 
 .stat-card {
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
-  padding: var(--space-xl);
+  padding: var(--space-md);
   border: 1px solid var(--color-border);
-  position: relative;
-  overflow: hidden;
   transition: all var(--transition-base);
-}
-
-.stat-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--color-accent), transparent);
 }
 
 .stat-card:hover {
@@ -283,8 +276,8 @@ onMounted(() => {
 .chart-row {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-lg);
-  margin-bottom: var(--space-xl);
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
 }
 
 .chart-card {
@@ -295,7 +288,7 @@ onMounted(() => {
 }
 
 .chart-header {
-  padding: var(--space-lg) var(--space-xl);
+  padding: var(--space-md) var(--space-md);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -308,7 +301,7 @@ onMounted(() => {
 
 .chart-body {
   height: 300px;
-  padding: var(--space-lg);
+  padding: var(--space-md);
 }
 
 .section-title {
@@ -316,17 +309,17 @@ onMounted(() => {
   font-size: 18px;
   font-weight: 600;
   color: var(--color-text-primary);
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
 }
 
 .quick-actions {
-  margin-top: var(--space-xl);
+  margin-top: var(--space-md);
 }
 
 .action-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-lg);
+  gap: var(--space-md);
 }
 
 .action-card {
@@ -335,7 +328,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   gap: var(--space-md);
-  padding: var(--space-xl);
+  padding: var(--space-md);
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
@@ -356,7 +349,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  background-color: var(--color-accent-light);
   border-radius: var(--radius-md);
   color: var(--color-accent);
   font-size: 20px;
@@ -364,8 +357,8 @@ onMounted(() => {
 }
 
 .action-card:hover .action-icon {
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
-  color: white;
+  background-color: var(--color-accent);
+  color: var(--color-bg-sidebar);
 }
 
 .action-label {

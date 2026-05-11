@@ -2,7 +2,7 @@
   <div class="orders-page">
     <div class="page-header">
       <h1 class="page-title">
-        <span class="page-title-icon">▤</span>
+        <span class="page-title-icon"><el-icon><List /></el-icon></span>
         订单管理
       </h1>
     </div>
@@ -78,6 +78,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { List } from '@element-plus/icons-vue'
 import { getOrderList } from '@/api/order'
 
 const router = useRouter()
@@ -135,8 +136,8 @@ onMounted(() => {
 }
 
 .page-header {
-  margin-bottom: var(--space-xl);
-  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -156,17 +157,21 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  background-color: var(--color-accent-light);
   border-radius: var(--radius-md);
   color: var(--color-accent);
+  font-size: 20px;
+}
+
+.page-title-icon .el-icon {
   font-size: 20px;
 }
 
 .search-bar {
   display: flex;
   gap: var(--space-md);
-  margin-bottom: var(--space-xl);
-  padding: var(--space-lg);
+  margin-bottom: var(--space-md);
+  padding: var(--space-md);
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
@@ -195,10 +200,10 @@ onMounted(() => {
 .pagination-wrapper {
   display: flex;
   justify-content: center;
-  padding: var(--space-xl);
+  padding: var(--space-md);
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  margin-top: var(--space-lg);
+  margin-top: var(--space-md);
 }
 </style>

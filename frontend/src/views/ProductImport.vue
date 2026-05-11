@@ -2,7 +2,7 @@
   <div class="import-page">
     <div class="page-header">
       <h1 class="page-title">
-        <span class="page-title-icon">↑</span>
+        <span class="page-title-icon"><el-icon><Goods /></el-icon></span>
         商品导入
       </h1>
       <el-button @click="$router.push('/products')">
@@ -79,6 +79,7 @@
 <script setup>
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Goods } from '@element-plus/icons-vue'
 import { importProducts } from '@/api/product'
 
 const uploadRef = ref(null)
@@ -151,8 +152,8 @@ const downloadTemplate = () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-xl);
-  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -172,9 +173,13 @@ const downloadTemplate = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  background-color: var(--color-accent-light);
   border-radius: var(--radius-md);
   color: var(--color-accent);
+  font-size: 20px;
+}
+
+.page-title-icon .el-icon {
   font-size: 20px;
 }
 
@@ -182,15 +187,15 @@ const downloadTemplate = () => {
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  padding: var(--space-xl);
-  margin-bottom: var(--space-xl);
+  padding: var(--space-md);
+  margin-bottom: var(--space-md);
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
 }
 
 .card-title {
@@ -207,7 +212,7 @@ const downloadTemplate = () => {
 .upload-area :deep(.el-upload-dragger) {
   border: 2px dashed var(--color-border);
   border-radius: var(--radius-lg);
-  padding: var(--space-2xl);
+  padding: var(--space-md);
   transition: all var(--transition-base);
 }
 
@@ -229,7 +234,7 @@ const downloadTemplate = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  background-color: var(--color-accent-light);
   border-radius: var(--radius-lg);
   color: var(--color-accent);
   font-size: 24px;
@@ -251,7 +256,7 @@ const downloadTemplate = () => {
 }
 
 .import-actions {
-  margin-top: var(--space-xl);
+  margin-top: var(--space-md);
   text-align: center;
 }
 

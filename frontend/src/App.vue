@@ -4,7 +4,7 @@
     <aside class="sidebar" :class="{ collapsed: isCollapse }">
       <div class="sidebar-header">
         <div class="logo-mark">
-          <span class="logo-icon">◆</span>
+          <el-icon :size="18"><ShoppingBag /></el-icon>
         </div>
         <div class="logo-text" v-show="!isCollapse">
           <span class="brand-name">INVENTORY</span>
@@ -13,21 +13,21 @@
       </div>
 
       <nav class="sidebar-nav">
-        <router-link 
-          v-for="item in menuItems" 
+        <router-link
+          v-for="item in menuItems"
           :key="item.path"
           :to="item.path"
           class="nav-item"
           :class="{ active: isActive(item.path) }"
         >
-          <span class="nav-icon">{{ item.icon }}</span>
+          <el-icon class="nav-icon"><component :is="item.icon" /></el-icon>
           <span class="nav-label" v-show="!isCollapse">{{ item.label }}</span>
           <span class="nav-indicator" v-if="isActive(item.path)"></span>
         </router-link>
       </nav>
 
       <div class="sidebar-footer" v-show="!isCollapse">
-        <div class="version-badge">v1.0.0</div>
+        <div class="version-badge">v{{ appVersion }}</div>
       </div>
     </aside>
 
@@ -37,7 +37,10 @@
       <header class="top-bar">
         <div class="top-bar-left">
           <button class="collapse-btn" @click="toggleCollapse">
-            <span class="collapse-icon">{{ isCollapse ? '→' : '←' }}</span>
+            <el-icon :size="14">
+              <Fold v-if="!isCollapse" />
+              <Expand v-else />
+            </el-icon>
           </button>
           <div class="breadcrumb">
             <span class="breadcrumb-home">首页</span>
@@ -68,18 +71,31 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
+import {
+  DataAnalysis,
+  Goods,
+  Box,
+  List,
+  TrendCharts,
+  PieChart,
+  Setting,
+  ShoppingBag,
+  Fold,
+  Expand
+} from '@element-plus/icons-vue'
 
 const route = useRoute()
 const isCollapse = ref(false)
+const appVersion = ref('1.3.11')
 
 const menuItems = [
-  { path: '/dashboard', label: '数据看板', icon: '◈' },
-  { path: '/products', label: '商品管理', icon: '◇' },
-  { path: '/inventory', label: '库存管理', icon: '▣' },
-  { path: '/orders', label: '订单管理', icon: '▤' },
-  { path: '/reports/sales', label: '销售报表', icon: '▥' },
-  { path: '/reports/financial', label: '财务报表', icon: '▦' },
-  { path: '/settings', label: '系统设置', icon: '⚙' },
+  { path: '/dashboard', label: '数据看板', icon: 'DataAnalysis' },
+  { path: '/products', label: '商品管理', icon: 'Goods' },
+  { path: '/inventory', label: '库存管理', icon: 'Box' },
+  { path: '/orders', label: '订单管理', icon: 'List' },
+  { path: '/reports/sales', label: '销售报表', icon: 'TrendCharts' },
+  { path: '/reports/financial', label: '财务报表', icon: 'PieChart' },
+  { path: '/settings', label: '系统设置', icon: 'Setting' },
 ]
 
 const routeNames = {
@@ -95,9 +111,6 @@ const routeNames = {
 const currentRouteName = computed(() => routeNames[route.path] || '首页')
 
 const isActive = (path) => {
-  if (path === '/reports/sales' || path === '/reports/financial') {
-    return route.path.startsWith('/reports')
-  }
   return route.path === path
 }
 
@@ -107,40 +120,37 @@ const toggleCollapse = () => {
 </script>
 
 <style>
-/* ========== 字体导入 ========== */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap');
-
 /* ========== CSS 变量 ========== */
 :root {
   /* 色彩系统 */
   --color-bg: #FAFAF8;
-  --color-bg-warm: #F5F4F0;
+  --color-bg-warm: #F4F2EA;
   --color-bg-card: #FFFFFF;
   --color-bg-sidebar: #1A1A1A;
-  --color-bg-hover: rgba(200, 164, 92, 0.08);
-  
+  --color-bg-hover: #F4F2EA;
+
   --color-text-primary: #1A1A1A;
   --color-text-secondary: #6B6B6B;
   --color-text-muted: #9B9B9B;
   --color-text-inverse: #FAFAF8;
-  
+
   --color-accent: #C8A45C;
   --color-accent-light: rgba(200, 164, 92, 0.15);
   --color-accent-dark: #A88A4A;
-  
+
   --color-border: #E8E6E1;
   --color-border-light: #F0EEEA;
-  
+
   --color-success: #4A7C59;
   --color-warning: #C8A45C;
   --color-danger: #B54A4A;
   --color-info: #5A7B9A;
-  
-  /* 字体系统 */
-  --font-display: 'Playfair Display', 'Noto Serif SC', serif;
-  --font-body: 'DM Sans', 'Alibaba PuHuiTi', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  
+
+  /* 字体系统 - 使用系统字体栈 */
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
   /* 间距系统 */
   --space-xs: 4px;
   --space-sm: 8px;
@@ -148,19 +158,18 @@ const toggleCollapse = () => {
   --space-lg: 24px;
   --space-xl: 32px;
   --space-2xl: 48px;
-  
+
   /* 圆角 */
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
-  
+
   /* 阴影 */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --shadow-glow: 0 0 20px rgba(200, 164, 92, 0.2);
-  
+
   /* 过渡 */
   --transition-fast: 0.15s ease;
   --transition-base: 0.25s ease;
@@ -210,17 +219,6 @@ body {
   overflow: hidden;
 }
 
-.sidebar::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(180deg, rgba(200, 164, 92, 0.08) 0%, transparent 50%);
-  pointer-events: none;
-}
-
 .sidebar.collapsed {
   width: 72px;
 }
@@ -239,15 +237,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+  background-color: var(--color-accent);
   border-radius: var(--radius-md);
   flex-shrink: 0;
-}
-
-.logo-icon {
   color: var(--color-bg-sidebar);
-  font-size: 16px;
-  font-weight: bold;
 }
 
 .logo-text {
@@ -283,13 +276,12 @@ body {
   display: flex;
   align-items: center;
   gap: var(--space-md);
-  padding: var(--space-md) var(--space-md);
+  padding: var(--space-md);
   color: var(--color-text-muted);
   text-decoration: none;
   border-radius: var(--radius-md);
   transition: all var(--transition-base);
   position: relative;
-  overflow: hidden;
 }
 
 .nav-item:hover {
@@ -303,15 +295,17 @@ body {
 }
 
 .nav-icon {
-  font-size: 16px;
+  font-size: 18px;
   width: 20px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
 .nav-label {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -371,7 +365,7 @@ body {
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1px solid var(--color-border);
+  border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: all var(--transition-base);
@@ -380,12 +374,7 @@ body {
 
 .collapse-btn:hover {
   background-color: var(--color-bg-hover);
-  border-color: var(--color-accent);
   color: var(--color-accent);
-}
-
-.collapse-icon {
-  font-size: 12px;
 }
 
 .breadcrumb {
@@ -429,8 +418,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
-  color: white;
+  background-color: var(--color-accent);
+  color: var(--color-bg-sidebar);
   font-size: 12px;
   font-weight: 600;
   border-radius: 50%;
@@ -517,9 +506,13 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  background-color: var(--color-accent-light);
   border-radius: var(--radius-md);
   color: var(--color-accent);
+  font-size: 20px;
+}
+
+.page-title-icon .el-icon {
   font-size: 20px;
 }
 
@@ -549,19 +542,7 @@ body {
   border-radius: var(--radius-lg);
   padding: var(--space-xl);
   border: 1px solid var(--color-border);
-  position: relative;
-  overflow: hidden;
   transition: all var(--transition-base);
-}
-
-.stat-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--color-accent), transparent);
 }
 
 .stat-card:hover {
@@ -636,6 +617,8 @@ body {
   --el-table-border-color: var(--color-border);
   --el-table-header-bg-color: var(--color-bg-warm);
   --el-table-row-hover-bg-color: var(--color-bg-hover);
+  --el-table-bg-color: var(--color-bg-card);
+  --el-table-tr-bg-color: var(--color-bg-card);
   font-family: var(--font-body);
 }
 
@@ -693,31 +676,84 @@ body {
 
 /* 对话框 */
 .el-dialog {
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   overflow: hidden;
+  margin: 0 auto;
 }
 
 .el-dialog__header {
-  background: linear-gradient(135deg, var(--color-bg-warm), var(--color-bg-card));
-  padding: var(--space-xl);
+  padding: 22px 28px 18px;
   margin: 0;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(135deg, var(--color-bg-warm) 0%, var(--color-bg-card) 100%);
   border-bottom: 1px solid var(--color-border);
 }
 
 .el-dialog__title {
   font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: -0.3px;
+  line-height: 1.3;
+  position: relative;
+  padding-left: 14px;
+}
+
+.el-dialog__title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.el-dialog__headerbtn {
+  top: 18px;
+  right: 20px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.el-dialog__headerbtn:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.el-dialog__headerbtn .el-dialog__close {
+  color: var(--color-text-muted);
+  font-size: 16px;
+  transition: color var(--transition-fast);
+}
+
+.el-dialog__headerbtn:hover .el-dialog__close {
   color: var(--color-text-primary);
 }
 
 .el-dialog__body {
-  padding: var(--space-xl);
+  padding: 24px 28px;
+  color: var(--color-text-primary);
 }
 
 .el-dialog__footer {
-  padding: var(--space-lg) var(--space-xl);
-  border-top: 1px solid var(--color-border);
+  padding: 14px 28px 18px;
+  border-top: 1px solid var(--color-border-light);
+  background-color: var(--color-bg-warm);
+}
+
+.el-overlay .el-dialog {
+  margin-top: 10vh;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.el-overlay {
+  background-color: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
 }
 
 /* 标签 */

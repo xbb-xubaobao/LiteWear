@@ -285,6 +285,48 @@ npx expo start
 
 ## 更新日志
 
+### v1.3.12 (2026-05-11)
+
+**前端 - UI设计系统重构**:
+- 前端版本更新至 v1.3.11
+- 侧边栏导航图标重构：从 emoji 图标改为 Element Plus 官方图标组件（DataAnalysis、Goods、Box、List、TrendCharts、PieChart、Setting）
+- 侧边栏 Logo 图标改为 ShoppingBag 图标
+- 顶部导航折叠按钮改为 Fold/Expand 图标
+
+**前端 - CSS变量系统优化**:
+- 字体系统：移除外部字体引入，改为系统原生字体栈（-apple-system、PingFang SC、Microsoft YaHei）
+- 背景色微调：--color-bg-warm 从 #F5F4F0 改为 #F4F2EA
+- 悬停背景色：--color-bg-hover 从 rgba 透明改为实色 #F4F2EA
+- 移除 --shadow-glow 光晕阴影变量
+
+**前端 - 组件样式简化**:
+- 移除所有 linear-gradient 渐变效果，改为纯色背景
+- 移除统计卡片顶部渐变边框装饰
+- 移除侧边栏渐变叠加层
+- 间距系统优化：多处 padding/margin 从 space-xl 缩减为 space-md
+- 页面标题图标尺寸标准化（20px）
+
+**前端 - 对话框样式重构**:
+- 圆角从 radius-xl 调整为 radius-lg
+- 对话框头部添加标题左侧竖线装饰（accent色）
+- 关闭按钮优化：添加圆角和悬停背景效果
+- 底部按钮区域背景色改为 --color-bg-warm
+- 遮罩层添加毛玻璃效果（backdrop-filter: blur）
+
+**前端 - 导航菜单优化**:
+- 菜单项激活逻辑简化：移除报表菜单的合并激活判断
+- 导航标签字体加粗（500 → 600）、字号增大（13px → 15px）
+- 折叠按钮移除边框
+
+**前端 - 表格组件优化**:
+- 新增表格背景色变量覆盖（el-table-bg-color、el-table-tr-bg-color）
+
+**商品列表统计卡片**:
+- 统计标签文字修正（总在库款数 → 在库款数）
+- 在库款数数值添加 sale 样式类（红色高亮）
+- 卡片最小宽度从 80px 缩减为 60px
+- 间距优化：padding、margin 微调
+
 ### v1.3.11 (2026-05-09)
 
 **后端 - 订单明细退款接口**:

@@ -2,7 +2,7 @@
   <div class="order-detail">
     <div class="page-header">
       <h1 class="page-title">
-        <span class="page-title-icon">▤</span>
+        <span class="page-title-icon"><el-icon><List /></el-icon></span>
         订单详情
       </h1>
       <el-button @click="$router.push('/orders')">
@@ -100,6 +100,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { List } from '@element-plus/icons-vue'
 import { getOrderDetail, adjustOrderPrice } from '@/api/order'
 
 const route = useRoute()
@@ -187,8 +188,8 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-xl);
-  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -208,9 +209,13 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  background-color: var(--color-accent-light);
   border-radius: var(--radius-md);
   color: var(--color-accent);
+  font-size: 20px;
+}
+
+.page-title-icon .el-icon {
   font-size: 20px;
 }
 
@@ -218,14 +223,14 @@ onMounted(() => {
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  padding: var(--space-xl);
+  padding: var(--space-md);
 }
 
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
 }
 
 .section-title {
@@ -233,7 +238,7 @@ onMounted(() => {
   font-size: 18px;
   font-weight: 600;
   color: var(--color-text-primary);
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
 }
 
 .price {

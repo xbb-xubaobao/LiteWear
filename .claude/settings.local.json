@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(node *)",
+      "Read(//c/Users/11546/.claude/skills/impeccable/scripts/**)",
+      "Skill(impeccable)",
+      "mcp__chrome-devtools__navigate_page",
+      "mcp__chrome-devtools__take_snapshot",
+      "mcp__chrome-devtools__click",
+      "mcp__chrome-devtools__take_screenshot",
+      "mcp__chrome-devtools__list_pages",
+      "Bash(tasklist)",
+      "Bash(dir /s /b frontend\\\\src\\\\*.css frontend\\\\src\\\\*.scss)",
+      "Bash(dir frontend\\\\src)",
+      "Bash(python -c \"import ast; ast.parse\\(open\\('backend/app/services/product_service.py', encoding='utf-8'\\).read\\(\\)\\); print\\('Syntax OK'\\)\")",
+      "Bash(python -c \"import py_compile; py_compile.compile\\('backend/app/routes/products.py', doraise=True\\); print\\('Syntax OK'\\)\")"
+    ]
+  }
+}

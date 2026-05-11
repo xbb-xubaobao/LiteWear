@@ -2,7 +2,7 @@
   <div class="settings-page">
     <div class="page-header">
       <h1 class="page-title">
-        <span class="page-title-icon">⚙</span>
+        <span class="page-title-icon"><el-icon><Setting /></el-icon></span>
         系统设置
       </h1>
     </div>
@@ -47,6 +47,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Setting } from '@element-plus/icons-vue'
 import { getConfig, batchUpdateConfig } from '@/api/config'
 
 const configs = ref({
@@ -109,8 +110,8 @@ onMounted(() => {
 }
 
 .page-header {
-  margin-bottom: var(--space-xl);
-  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -130,9 +131,13 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-light), transparent);
+  background-color: var(--color-accent-light);
   border-radius: var(--radius-md);
   color: var(--color-accent);
+  font-size: 20px;
+}
+
+.page-title-icon .el-icon {
   font-size: 20px;
 }
 
@@ -140,8 +145,8 @@ onMounted(() => {
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  padding: var(--space-xl);
-  margin-bottom: var(--space-xl);
+  padding: var(--space-md);
+  margin-bottom: var(--space-md);
 }
 
 .section-title {
@@ -149,7 +154,7 @@ onMounted(() => {
   font-size: 18px;
   font-weight: 600;
   color: var(--color-text-primary);
-  margin-bottom: var(--space-xl);
+  margin-bottom: var(--space-md);
   padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--color-border);
 }

@@ -31,27 +31,27 @@
         <div class="stats-cards">
           <div class="stat-card">
             <div class="stat-value">{{ dashboardStats.total_style_count }}</div>
-            <div class="stat-label">总商品款数</div>
+            <div class="stat-label">商品款数</div>
           </div>
           <div class="stat-card">
             <div class="stat-value">{{ dashboardStats.total_piece_count }}</div>
-            <div class="stat-label">总商品件数</div>
+            <div class="stat-label">商品件数</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value">{{ dashboardStats.in_stock_style_count }}</div>
-            <div class="stat-label">总在库款数</div>
+            <div class="stat-value sale">{{ dashboardStats.in_stock_style_count }}</div>
+            <div class="stat-label">在库款数</div>
           </div>
           <div class="stat-card">
             <div class="stat-value">{{ dashboardStats.in_stock_piece_count }}</div>
-            <div class="stat-label">总在库件数</div>
+            <div class="stat-label">在库件数</div>
           </div>
           <div class="stat-card">
             <div class="stat-value">{{ dashboardStats.sold_style_count }}</div>
-            <div class="stat-label">总销售款数</div>
+            <div class="stat-label">销售款数</div>
           </div>
           <div class="stat-card">
             <div class="stat-value">{{ dashboardStats.sold_piece_count }}</div>
-            <div class="stat-label">总销售件数</div>
+            <div class="stat-label">销售件数</div>
           </div>
         </div>
       </div>
@@ -955,14 +955,15 @@ onMounted(() => {
 
 .stat-card {
   flex: 1;
-  min-width: 80px;
+  min-width: 60px;
   text-align: center;
-  padding: var(--space-sm) var(--space-xs);
+  padding: 4px 0;
 }
 
 .stat-value {
   font-size: 20px;
   font-weight: 700;
+  margin-top: 4px;
   color: var(--color-text-primary);
   font-family: var(--font-display);
   line-height: 1.3;
@@ -983,6 +984,7 @@ onMounted(() => {
 .stat-label {
   font-size: 12px;
   color: var(--color-text-muted);
-  margin-top: 2px;
+  margin-top: 1px;
+  margin-bottom: 0px;
 }
 </style>
