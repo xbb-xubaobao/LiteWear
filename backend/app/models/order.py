@@ -40,6 +40,11 @@ class Order(db.Model):
     def to_dict(self, include_details=False):
         """转换为字典"""
         total_quantity = sum(detail.quantity for detail in self.order_details)
+        purchase_cost = sum(
+            float(detail.product.purchase_price) * detail.quantity
+            for detail in self.order_details
+            if detail.product and detail.product.purchase_price
+        )
         result = {
             'id': self.id,
             'order_no': self.order_no,
@@ -63,6 +68,7 @@ class Order(db.Model):
             'synced': self.synced,
             'item_count': len(self.order_details),
             'total_quantity': total_quantity,
+            'purchase_cost': round(purchase_cost, 2),
         }
 
         if include_details:

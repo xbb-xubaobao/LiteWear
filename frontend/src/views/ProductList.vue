@@ -9,16 +9,13 @@
         </h1>
         <div class="page-actions">
           <el-button type="success" @click="$router.push('/products/import')">
-            ↑ 导入商品
+            <el-icon><Upload /></el-icon> 导入商品
           </el-button>
-          <el-button type="primary" @click="handleExportSelected" :disabled="selectedProducts.length === 0">
-            ↓ 导出Excel ({{ selectedProducts.length }})
-          </el-button>
-          <el-button @click="handleCopy" :disabled="selectedProducts.length !== 1">
-            ⧉ 复制
+          <el-button type="primary" class="export-excel-btn" @click="handleExportSelected" :disabled="selectedProducts.length === 0">
+            <el-icon><Download /></el-icon> 导出Excel ({{ selectedProducts.length }})
           </el-button>
           <el-button type="primary" @click="showAddDialog">
-            + 新增商品
+            <el-icon><Plus /></el-icon> 新增商品
           </el-button>
         </div>
       </div>
@@ -42,21 +39,21 @@
             <div class="stat-label">在库款数</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value">{{ dashboardStats.in_stock_piece_count }}</div>
+            <div class="stat-value sale">{{ dashboardStats.in_stock_piece_count }}</div>
             <div class="stat-label">在库件数</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value">{{ dashboardStats.sold_style_count }}</div>
+            <div class="stat-value loss">{{ dashboardStats.sold_style_count }}</div>
             <div class="stat-label">销售款数</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value">{{ dashboardStats.sold_piece_count }}</div>
+            <div class="stat-value loss">{{ dashboardStats.sold_piece_count }}</div>
             <div class="stat-label">销售件数</div>
           </div>
         </div>
       </div>
       <div class="stats-group">
-        <div class="stats-group-title">销售分析（按售价）</div>
+        <div class="stats-group-title">金额分析</div>
         <div class="stats-cards">
           <div class="stat-card">
             <div class="stat-value">¥{{ dashboardStats.total_purchase_amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
@@ -67,7 +64,7 @@
             <div class="stat-label">总销售金额</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value" :class="dashboardStats.total_profit_amount >= 0 ? 'profit' : 'loss'">¥{{ dashboardStats.total_profit_amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
+            <div class="stat-value loss" :class="dashboardStats.total_profit_amount >= 0 ? 'profit' : 'loss'">¥{{ dashboardStats.total_profit_amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
             <div class="stat-label">总利润金额</div>
           </div>
           <div class="stat-card">
@@ -77,23 +74,23 @@
         </div>
       </div>
       <div class="stats-group">
-        <div class="stats-group-title">实际成交</div>
+        <div class="stats-group-title">成交分析</div>
         <div class="stats-cards">
           <div class="stat-card">
-            <div class="stat-value sale">¥{{ dashboardStats.actual_sold_amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
-            <div class="stat-label">总已售金额</div>
-          </div>
-          <div class="stat-card">
             <div class="stat-value">¥{{ dashboardStats.actual_sold_purchase_amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
-            <div class="stat-label">总已售进货金额</div>
+            <div class="stat-label">已售进货金额</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value" :class="dashboardStats.actual_sold_profit >= 0 ? 'profit' : 'loss'">¥{{ dashboardStats.actual_sold_profit?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
-            <div class="stat-label">总已售利润</div>
+            <div class="stat-value sale">¥{{ dashboardStats.actual_sold_amount?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
+            <div class="stat-label">已售金额</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value loss" :class="dashboardStats.actual_sold_profit >= 0 ? 'profit' : 'loss'">¥{{ dashboardStats.actual_sold_profit?.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) }}</div>
+            <div class="stat-label">已售利润</div>
           </div>
           <div class="stat-card">
             <div class="stat-value" :class="dashboardStats.actual_sold_profit_rate >= 0 ? 'profit' : 'loss'">{{ dashboardStats.actual_sold_profit_rate }}%</div>
-            <div class="stat-label">总已售利润率</div>
+            <div class="stat-label">已售利润率</div>
           </div>
         </div>
       </div>
@@ -115,6 +112,7 @@
         end-placeholder="入库时间止"
         format="YYYY-MM-DD"
         value-format="YYYY-MM-DD"
+        :shortcuts="dateShortcuts"
         class="date-picker"
       />
       <div class="export-count-filter">
@@ -129,13 +127,13 @@
         <el-input-number
           v-model="exportCountMax"
           :min="0"
-          placeholder="导出次数≤"
+          placeholder="≤导出次数"
           controls-position="right"
           class="count-input"
         />
       </div>
-      <el-button type="primary" @click="loadProducts">搜索</el-button>
-      <el-button @click="resetSearch">重置</el-button>
+      <el-button type="primary" @click="loadProducts"><el-icon><Search /></el-icon> 搜索</el-button>
+      <el-button @click="resetSearch"><el-icon><Refresh /></el-icon> 重置</el-button>
     </div>
 
     <!-- 商品表格 -->
@@ -163,6 +161,18 @@
         <el-table-column prop="sale_price" label="销售价" width="90">
           <template #default="{ row }">
             <span class="price sale">¥{{ row.sale_price }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="利润" width="80">
+          <template #default="{ row }">
+            <span class="price loss">¥{{ (row.sale_price - row.purchase_price) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="利润率" width="80">
+          <template #default="{ row }">
+            <span :class="getProfitRateClass(row)">
+              {{ row.purchase_price > 0 ? ((row.sale_price - row.purchase_price) / row.purchase_price * 100).toFixed(1) : 0 }}%
+            </span>
           </template>
         </el-table-column>
         <el-table-column prop="stock_quantity" label="库存" width="70">
@@ -194,10 +204,19 @@
         <el-table-column prop="fabric5" label="面料5" width="100" show-overflow-tooltip />
         <el-table-column prop="fabric5_ratio" label="比例" width="60" />
         <el-table-column prop="updated_at" label="更新时间" width="150" />
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="195" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" type="primary" link @click.stop="editProduct(row)">编辑</el-button>
-            <el-button size="small" type="danger" link @click.stop="deleteProduct(row)">删除</el-button>
+            <div class="action-btns">
+              <span class="action-btn action-edit" @click.stop="editProduct(row)">
+                <el-icon><Edit /></el-icon> 编辑
+              </span>
+              <span class="action-btn action-copy" @click.stop="handleCopy(row)">
+                <el-icon><CopyDocument /></el-icon> 复制
+              </span>
+              <span v-if="!row.sold_quantity" class="action-btn action-delete" @click.stop="deleteProduct(row)">
+                <el-icon><Delete /></el-icon> 删除
+              </span>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -313,6 +332,26 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <div class="profit-preview" v-if="form.sale_price > 0 || form.purchase_price > 0">
+          <div class="profit-preview-item">
+            <span class="profit-preview-label">利润</span>
+            <span :class="formProfit >= 0 ? 'profit-preview-value profit' : 'profit-preview-value loss'">
+              ¥{{ formProfit.toFixed(2) }}
+            </span>
+          </div>
+          <div class="profit-preview-item">
+            <span class="profit-preview-label">利润率</span>
+            <span :class="formProfit >= 0 ? 'profit-preview-value profit' : 'profit-preview-value loss'">
+              {{ formProfitRate }}%
+            </span>
+          </div>
+          <div class="profit-preview-item">
+            <span class="profit-preview-label">毛利率</span>
+            <span :class="formProfit >= 0 ? 'profit-preview-value profit' : 'profit-preview-value loss'">
+              {{ formGrossProfitRate }}%
+            </span>
+          </div>
+        </div>
 
         <el-divider content-position="left">面料信息</el-divider>
         <el-row :gutter="20">
@@ -401,8 +440,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Goods } from '@element-plus/icons-vue'
+import { Goods, Edit, CopyDocument, Delete, Upload, Download, Plus, Search, Refresh } from '@element-plus/icons-vue'
 import { getProductList, createProduct, updateProduct, deleteProduct as deleteProductApi, exportSelectedProducts, generateStyleNo, getProductDashboardStats } from '@/api/product'
+import { dateShortcuts } from '@/utils/dateShortcuts'
 
 const categoryGroups = [
   { label: '上装', items: ['T恤', '长袖', '衬衫/罩衫', '针织', '毛衣', '卫衣/帽衫', '打底衫', '吊带'] },
@@ -457,6 +497,22 @@ const dialogTitle = computed(() => {
   if (isCopy.value) return '复制商品'
   if (isEdit.value) return '编辑商品'
   return '新增商品'
+})
+
+const formProfit = computed(() => {
+  return (form.value.sale_price || 0) - (form.value.purchase_price || 0)
+})
+
+const formProfitRate = computed(() => {
+  const purchase = form.value.purchase_price || 0
+  if (purchase <= 0) return 0
+  return ((form.value.sale_price - purchase) / purchase * 100).toFixed(1)
+})
+
+const formGrossProfitRate = computed(() => {
+  const sale = form.value.sale_price || 0
+  if (sale <= 0) return 0
+  return ((sale - (form.value.purchase_price || 0)) / sale * 100).toFixed(1)
 })
 
 const defaultForm = {
@@ -570,9 +626,8 @@ const editProduct = (row) => {
   dialogVisible.value = true
 }
 
-const handleCopy = async () => {
-  if (selectedProducts.value.length !== 1) return
-  const source = selectedProducts.value[0]
+const handleCopy = async (row) => {
+  const source = row
   isEdit.value = false
   isCopy.value = true
   editId.value = null
@@ -663,6 +718,7 @@ const submitForm = async () => {
 
     dialogVisible.value = false
     loadProducts()
+    loadDashboardStats()
   } catch (error) {
     if (error.message) {
       ElMessage.error(error.message)
@@ -680,6 +736,7 @@ const deleteProduct = async (row) => {
     await deleteProductApi(row.id)
     ElMessage.success('删除成功')
     loadProducts()
+    loadDashboardStats()
   } catch (error) {
     if (error !== 'cancel') {
       ElMessage.error('删除失败')
@@ -707,6 +764,14 @@ const handleExportSelected = async () => {
   } catch (error) {
     ElMessage.error('导出失败')
   }
+}
+
+const getProfitRateClass = (row) => {
+  if (row.purchase_price <= 0) return 'profit-rate-low'
+  const rate = (row.sale_price - row.purchase_price) / row.purchase_price * 100
+  if (rate > 100) return 'profit-rate-high'
+  if (rate >= 50) return 'profit-rate-mid'
+  return 'profit-rate-low'
 }
 
 onMounted(() => {
@@ -768,7 +833,43 @@ onMounted(() => {
   gap: var(--space-sm);
 }
 
+.page-actions .el-button .el-icon,
+.search-bar .el-button .el-icon {
+  margin: 0 6px 0 0;
+}
+
 .search-bar {
+  display: flex;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  padding: var(--space-md);
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+}
+
+.page-actions :deep(.export-excel-btn.el-button--primary:not(.is-disabled)) {
+  background-color: #409eff;
+  border-color: #409eff;
+  color: #fff;
+}
+
+.page-actions :deep(.export-excel-btn.el-button--primary:not(.is-disabled):hover) {
+  background-color: #337ecc;
+  border-color: #337ecc;
+  color: #fff;
+}
+
+.search-bar .el-button {
+  margin: 0;
+}
+
+.sexport-count-active {
+  color: #409eff;
+  font-weight: 600;
+}
+
+.earch-bar {
   display: flex;
   gap: var(--space-md);
   margin-bottom: var(--space-md);
@@ -781,11 +882,12 @@ onMounted(() => {
 }
 
 .search-input {
-  width: 220px;
+  width: 320px;
 }
 
-.date-picker {
-  width: 260px;
+:deep(.date-picker) {
+  width: 380px ;
+  flex: 0 0 auto;
 }
 
 .export-count-filter {
@@ -795,7 +897,7 @@ onMounted(() => {
 }
 
 .count-input {
-  width: 110px;
+  width: 120px;
 }
 
 .separator {
@@ -846,6 +948,83 @@ onMounted(() => {
   color: var(--color-success);
 }
 
+.price.loss {
+  color: var(--color-danger);
+}
+
+.action-btns {
+  display: flex;
+  align-items: center;
+  margin-left: -5px;
+  gap: 4px;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  font-size: 13px;
+  line-height: 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.action-btn .el-icon {
+  font-size: 13px;
+}
+
+.action-edit {
+  color: #3b82f6;
+  background: rgba(59, 130, 246, 0.06);
+}
+
+.action-edit:hover {
+  background: rgba(59, 130, 246, 0.15);
+  color: #3b82f6;
+}
+
+.action-copy {
+  color: var(--color-success);
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.action-copy:hover {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--color-success);
+}
+
+.action-delete {
+  color: var(--color-danger);
+  background: rgba(239, 68, 68, 0.06);
+}
+
+.action-delete:hover {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--color-danger);
+}
+
+.profit-rate-low {
+  font-size: 14px;
+  font-weight: normal;
+  color: #333;
+}
+
+.profit-rate-mid {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-success);
+}
+
+.profit-rate-high {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-danger);
+}
+
 .pagination-wrapper {
   display: flex;
   justify-content: center;
@@ -859,6 +1038,47 @@ onMounted(() => {
 :deep(.el-divider__text) {
   color: var(--color-accent);
   font-weight: 500;
+}
+
+:deep(.el-dialog) {
+  margin-bottom: 60px;
+}
+
+.profit-preview {
+  display: flex;
+  gap: 28px;
+  padding: 3px 32px;
+  margin: -4px auto 24px;
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  border-radius: 8px;
+  border: 1px solid rgba(16, 185, 129, 0.15);
+  justify-content: center;
+  width: fit-content;
+}
+
+.profit-preview-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profit-preview-label {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.profit-preview-value {
+  font-size: 16px;
+  font-weight: 700;
+  font-family: var(--font-display);
+}
+
+.profit-preview-value.profit {
+  color: #10b981;
+}
+
+.profit-preview-value.loss {
+  color: #ef4444;
 }
 
 .quick-tags {
@@ -936,7 +1156,7 @@ onMounted(() => {
   background-color: var(--color-bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  padding: var(--space-md);
+  padding: 10px var(--space-md) 12px;
 }
 
 .stats-group-title {
@@ -961,7 +1181,7 @@ onMounted(() => {
 }
 
 .stat-value {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 700;
   margin-top: 4px;
   color: var(--color-text-primary);
@@ -982,9 +1202,13 @@ onMounted(() => {
 }
 
 .stat-label {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--color-text-muted);
   margin-top: 1px;
-  margin-bottom: 0px;
+  margin-bottom: 1px;
+}
+
+.products-page :deep(.el-tag) {
+  --el-tag-font-size: 14px;
 }
 </style>

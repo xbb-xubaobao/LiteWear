@@ -7,7 +7,7 @@
       </h1>
       <div class="page-actions">
         <el-button type="primary" @click="handleExport">
-          ↓ 导出盘点表
+          <el-icon><Download /></el-icon>导出盘点表
         </el-button>
       </div>
     </div>
@@ -20,17 +20,31 @@
         class="search-input"
         @keyup.enter="loadInventory"
       />
-      <el-button type="primary" @click="loadInventory">搜索</el-button>
-      <el-button @click="resetSearch">重置</el-button>
+      <el-button type="primary" @click="loadInventory">
+        <el-icon><Search /></el-icon>搜索
+      </el-button>
+      <el-button @click="resetSearch" style="margin: 0">
+        <el-icon><Refresh /></el-icon>重置
+      </el-button>
     </div>
 
     <div class="table-wrapper">
       <el-table :data="inventoryList" v-loading="loading" stripe border>
-        <el-table-column prop="product_barcode" label="条码" width="140" />
-        <el-table-column prop="product_name" label="商品名称" min-width="150" show-overflow-tooltip />
         <el-table-column prop="product_style_no" label="款号" width="120" />
+        <el-table-column prop="product_name" label="商品名称" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="product_barcode" label="条码" width="140" />
         <el-table-column prop="product_color" label="颜色" width="80" />
         <el-table-column prop="product_size" label="尺码" width="80" />
+        <el-table-column prop="purchase_price" label="进货价" width="100">
+          <template #default="{ row }">
+            <span class="price-cell">¥{{ row.purchase_price?.toFixed(2) || '0.00' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="sale_price" label="销售价" width="100">
+          <template #default="{ row }">
+            <span class="price-cell">¥{{ row.sale_price?.toFixed(2) || '0.00' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="stock_quantity" label="在库数量" width="100">
           <template #default="{ row }">
             <el-tag :type="row.stock_quantity > 0 ? 'success' : 'danger'">
@@ -38,16 +52,26 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="sold_quantity" label="已售数量" width="100" />
+        <el-table-column prop="sold_quantity" label="已售数量" width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.sold_quantity > 0 ? 'success' : 'info'">
+              {{ row.sold_quantity }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="总数量" width="100">
           <template #default="{ row }">
-            {{ row.stock_quantity + row.sold_quantity }}
+            <span class="total-quantity">{{ row.stock_quantity + row.sold_quantity }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="last_updated" label="最后更新" width="160" />
         <el-table-column label="操作" width="120" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" type="primary" link @click="showAdjustDialog(row)">调整库存</el-button>
+            <div class="action-btns">
+              <span class="action-btn action-edit" @click.stop="showAdjustDialog(row)">
+                <el-icon><Edit /></el-icon> 调整库存
+              </span>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -83,7 +107,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Box } from '@element-plus/icons-vue'
+import { Box, Search, Refresh, Download, Edit } from '@element-plus/icons-vue'
 import { getInventoryCheckList, updateInventory, adjustInventory } from '@/api/inventory'
 import { exportProducts } from '@/api/product'
 
@@ -181,6 +205,10 @@ onMounted(() => {
   animation: fadeIn 0.4s ease-out;
 }
 
+.inventory-page :deep(.el-button .el-icon) {
+  margin-right: 6px;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
@@ -232,7 +260,7 @@ onMounted(() => {
 }
 
 .search-input {
-  width: 240px;
+  width: 320px;
 }
 
 .table-wrapper {
@@ -240,5 +268,53 @@ onMounted(() => {
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   overflow: hidden;
+}
+
+.total-quantity {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.action-btns {
+  display: flex;
+  align-items: center;
+  margin-left: -5px;
+  gap: 4px;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  font-size: 13px;
+  line-height: 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.action-btn .el-icon {
+  font-size: 13px;
+}
+
+.action-edit {
+  color: #3b82f6;
+  background: rgba(59, 130, 246, 0.06);
+}
+
+.action-edit:hover {
+  background: rgba(59, 130, 246, 0.15);
+  color: #3b82f6;
+}
+
+.price-cell {
+  font-size: 14px;
+}
+
+.inventory-page :deep(.el-tag) {
+  --el-tag-font-size: 14px;
 }
 </style>

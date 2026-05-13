@@ -81,6 +81,24 @@ def get_order_list():
         return error_response(result)
 
 
+@sales_bp.route('/orders/statistics', methods=['GET'])
+def get_order_statistics():
+    """
+    获取订单统计
+    GET /api/v1/sales/orders/statistics?start_date=xxx&end_date=xxx&order_no=xxx
+    """
+    date = request.args.get('date', '')
+    start_date = request.args.get('start_date', '')
+    end_date = request.args.get('end_date', '')
+    order_no = request.args.get('order_no', '')
+
+    success, result = OrderService.get_order_statistics(date, start_date, end_date, order_no)
+    if success:
+        return success_response(result)
+    else:
+        return error_response(result)
+
+
 @sales_bp.route('/orders/<int:order_id>', methods=['GET'])
 def get_order_detail(order_id):
     """

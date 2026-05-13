@@ -175,6 +175,8 @@ class InventoryService:
                 item['product_style_no'] = product.style_no
                 item['product_color'] = product.color
                 item['product_size'] = product.size
+                item['purchase_price'] = float(product.purchase_price) if product.purchase_price else 0
+                item['sale_price'] = float(product.sale_price) if product.sale_price else 0
                 items.append(item)
 
             return True, items

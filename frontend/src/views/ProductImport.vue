@@ -6,14 +6,14 @@
         商品导入
       </h1>
       <el-button @click="$router.push('/products')">
-        ← 返回商品列表
+        <el-icon><ArrowLeft /></el-icon> 返回商品列表
       </el-button>
     </div>
 
     <div class="content-card">
       <div class="card-header">
         <span class="card-title">上传 Excel 文件</span>
-        <el-button type="primary" link @click="downloadTemplate">下载模板</el-button>
+        <el-button type="primary" plain @click="downloadTemplate"><el-icon><Download /></el-icon> 下载模板</el-button>
       </div>
 
       <el-upload
@@ -27,7 +27,7 @@
         class="upload-area"
       >
         <div class="upload-content">
-          <div class="upload-icon">↑</div>
+          <div class="upload-icon"><el-icon size="32"><Upload /></el-icon></div>
           <div class="upload-text">
             将 Excel 文件拖到此处，或<em>点击上传</em>
           </div>
@@ -39,9 +39,9 @@
 
       <div class="import-actions">
         <el-button type="primary" @click="handleImport" :loading="importing" :disabled="!selectedFile">
-          开始导入
+          <el-icon><Upload /></el-icon> 开始导入
         </el-button>
-        <el-button @click="resetUpload">重置</el-button>
+        <el-button @click="resetUpload"><el-icon><RefreshRight /></el-icon> 重置</el-button>
       </div>
     </div>
 
@@ -79,7 +79,7 @@
 <script setup>
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Goods } from '@element-plus/icons-vue'
+import { Goods, ArrowLeft, Upload, Download, RefreshRight } from '@element-plus/icons-vue'
 import { importProducts } from '@/api/product'
 
 const uploadRef = ref(null)
@@ -141,6 +141,10 @@ const downloadTemplate = () => {
 <style scoped>
 .import-page {
   animation: fadeIn 0.4s ease-out;
+}
+
+.import-page :deep(.el-button .el-icon) {
+  margin-right: 6px;
 }
 
 @keyframes fadeIn {

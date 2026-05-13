@@ -27,6 +27,15 @@ export function getOrderList(params) {
   })
 }
 
+// 获取订单统计
+export function getOrderStatistics(params) {
+  return request({
+    url: '/sales/orders/statistics',
+    method: 'get',
+    params,
+  })
+}
+
 // 获取订单详情
 export function getOrderDetail(orderId) {
   return request({

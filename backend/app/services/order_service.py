@@ -279,6 +279,105 @@ class OrderService:
             return False, f'获取订单列表失败: {str(e)}'
 
     @staticmethod
+    def get_order_statistics(date=None, start_date=None, end_date=None, order_no=None):
+        """
+        获取订单统计数据
+
+        Returns:
+            (success, result): 成功返回 (True, {total_orders, revenue_orders, total_quantity, total_revenue})
+        """
+        try:
+            query = Order.query
+
+            if start_date and end_date:
+                try:
+                    sd = datetime.strptime(start_date, '%Y-%m-%d').date()
+                    ed = datetime.strptime(end_date, '%Y-%m-%d').date()
+                    query = query.filter(
+                        func.cast(Order.created_at, db.Date) >= sd,
+                        func.cast(Order.created_at, db.Date) <= ed
+                    )
+                except ValueError:
+                    return False, '日期格式错误'
+            elif start_date:
+                try:
+                    sd = datetime.strptime(start_date, '%Y-%m-%d').date()
+                    query = query.filter(func.cast(Order.created_at, db.Date) >= sd)
+                except ValueError:
+                    return False, '开始日期格式错误'
+            elif end_date:
+                try:
+                    ed = datetime.strptime(end_date, '%Y-%m-%d').date()
+                    query = query.filter(func.cast(Order.created_at, db.Date) <= ed)
+                except ValueError:
+                    return False, '结束日期格式错误'
+            elif date:
+                try:
+                    target_date = datetime.strptime(date, '%Y-%m-%d').date()
+                    query = query.filter(func.cast(Order.created_at, db.Date) == target_date)
+                except ValueError:
+                    return False, '日期格式错误'
+
+            if order_no:
+                query = query.filter(Order.order_no.like(f'%{order_no}%'))
+
+            # 订单总数
+            total_orders = query.count()
+
+            # 收入订单：支付状态不等于未支付和退款，且订单状态不等于取消
+            revenue_orders = query.filter(
+                Order.payment_status.notin_(['unpaid', 'refunded']),
+                Order.order_status != 'cancelled'
+            ).count()
+
+            # 收入订单ID（有效订单）
+            revenue_order_ids = [o.id for o in query.filter(
+                Order.payment_status.notin_(['unpaid', 'refunded']),
+                Order.order_status != 'cancelled'
+            ).with_entities(Order.id).all()]
+            total_quantity = 0
+            total_revenue = 0.0
+            total_purchase_cost = 0.0
+            if revenue_order_ids:
+                # 总件数（仅收入订单）
+                total_quantity = db.session.query(
+                    func.coalesce(func.sum(OrderDetail.quantity), 0)
+                ).filter(OrderDetail.order_id.in_(revenue_order_ids)).scalar()
+
+                # 总实收金额
+                total_revenue = db.session.query(
+                    func.coalesce(func.sum(Order.final_amount), 0)
+                ).filter(Order.id.in_(revenue_order_ids)).scalar()
+
+                # 总进货金额
+                total_purchase_cost = db.session.query(
+                    func.coalesce(func.sum(Product.purchase_price * OrderDetail.quantity), 0)
+                ).filter(
+                    OrderDetail.order_id.in_(revenue_order_ids),
+                    OrderDetail.product_id == Product.id
+                ).scalar()
+
+            total_revenue = float(total_revenue)
+            total_purchase_cost = float(total_purchase_cost)
+            total_profit = round(total_revenue - total_purchase_cost, 2)
+            total_profit_rate = round(total_profit / total_purchase_cost * 100, 1) if total_purchase_cost > 0 else 0
+            total_gross_margin = round(total_profit / total_revenue * 100, 1) if total_revenue > 0 else 0
+
+            return True, {
+                'total_orders': total_orders,
+                'revenue_orders': revenue_orders,
+                'total_quantity': int(total_quantity),
+                'total_revenue': total_revenue,
+                'total_purchase_cost': total_purchase_cost,
+                'total_profit': total_profit,
+                'total_profit_rate': total_profit_rate,
+                'total_gross_margin': total_gross_margin,
+            }
+
+        except Exception as e:
+            return False, f'获取订单统计失败: {str(e)}'
+
+    @staticmethod
     def get_order_detail(order_id):
         """
         获取订单详情

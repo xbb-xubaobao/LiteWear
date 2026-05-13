@@ -141,9 +141,9 @@ const toggleCollapse = () => {
   --color-border: #E8E6E1;
   --color-border-light: #F0EEEA;
 
-  --color-success: #4A7C59;
+  --color-success: #4DC611;
   --color-warning: #C8A45C;
-  --color-danger: #B54A4A;
+  --color-danger: #FF3636;
   --color-info: #5A7B9A;
 
   /* 字体系统 - 使用系统字体栈 */
@@ -741,9 +741,8 @@ body {
 }
 
 .el-dialog__footer {
-  padding: 14px 28px 18px;
+  padding: 18px 28px 10px;
   border-top: 1px solid var(--color-border-light);
-  background-color: var(--color-bg-warm);
 }
 
 .el-overlay .el-dialog {
@@ -776,6 +775,50 @@ body {
 /* 日期选择器 */
 .el-date-editor {
   border-radius: var(--radius-md);
+}
+
+/* 日期选择器 - 金色主题 */
+.el-picker-panel {
+  border-color: var(--color-border);
+}
+
+/* 快捷按钮侧边栏 */
+.el-picker-panel__sidebar {
+  padding: 8px;
+  background: linear-gradient(180deg, #FAFAF8 0%, #f8f6f0 100%);
+  border-right: 1px solid var(--color-border);
+}
+
+.el-picker-panel__shortcut {
+  display: block;
+  width: 100%;
+  padding: 8px 14px;
+  margin-bottom: 2px;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #6b5c3e;
+  background: transparent;
+  text-align: center;
+  transition: all 0.2s ease;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.el-picker-panel__shortcut:last-child {
+  margin-bottom: 0;
+}
+
+.el-picker-panel__shortcut:hover {
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+  transform: translateX(2px);
+}
+
+.el-picker-panel__shortcut:active {
+  background: rgba(200, 164, 92, 0.25);
+  transform: translateX(1px);
 }
 
 /* 消息提示 */
