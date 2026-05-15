@@ -6,7 +6,7 @@
         订单详情
       </h1>
       <el-button @click="$router.push('/orders')">
-        ← 返回订单列表
+        <el-icon><ArrowLeft /></el-icon> 返回订单列表
       </el-button>
     </div>
 
@@ -15,19 +15,40 @@
       <el-descriptions :column="3" border>
         <el-descriptions-item label="订单号">{{ order.order_no }}</el-descriptions-item>
         <el-descriptions-item label="下单时间">{{ order.created_at }}</el-descriptions-item>
-        <el-descriptions-item label="操作员">{{ order.created_by }}</el-descriptions-item>
+        <el-descriptions-item label="客户名">{{ order.customer_name || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="联系方式">{{ order.contact_phone || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="款数">{{ order.item_count ?? '-' }}</el-descriptions-item>
+        <el-descriptions-item label="件数">{{ order.total_quantity ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="订单金额">
           <span class="price">¥{{ order.total_amount?.toFixed(2) }}</span>
         </el-descriptions-item>
-        <el-descriptions-item label="优惠金额">¥{{ order.discount_amount?.toFixed(2) }}</el-descriptions-item>
-        <el-descriptions-item label="实收金额">
-          <el-tag type="success">¥{{ order.final_amount?.toFixed(2) }}</el-tag>
+        <el-descriptions-item label="优惠金额">
+          <span class="discount">¥{{ order.discount_amount?.toFixed(2) }}</span>
         </el-descriptions-item>
-        <el-descriptions-item label="状态">
-          <el-tag :type="order.payment_status === '已确认' ? 'success' : 'info'">
-            {{ order.payment_status }}
+        <el-descriptions-item label="实收金额">
+          <el-tag type="success" size="medium">¥{{ order.final_amount?.toFixed(2) }}</el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="进货金额">
+          <span class="cost">¥{{ order.purchase_cost?.toFixed(2) }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="利润金额">
+          <span :class="profit >= 0 ? 'profit' : 'loss'">¥{{ profit.toFixed(2) }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="利润率">{{ profitRate }}%</el-descriptions-item>
+        <el-descriptions-item label="毛利率">{{ grossMargin }}%</el-descriptions-item>
+        <el-descriptions-item label="支付状态">
+          <el-tag :type="paymentStatusTagType(order.payment_status)">
+            {{ paymentStatusLabel(order.payment_status) }}
           </el-tag>
         </el-descriptions-item>
+        <el-descriptions-item label="订单状态">
+          <el-tag :type="orderStatusTagType(order.order_status)">
+            {{ orderStatusLabel(order.order_status) }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="快递单号">{{ order.express_no || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="操作员">{{ order.created_by }}</el-descriptions-item>
+        <el-descriptions-item label="备注">{{ order.remarks || '-' }}</el-descriptions-item>
       </el-descriptions>
     </div>
 
@@ -40,12 +61,22 @@
       <el-table :data="order.details" stripe border>
         <el-table-column prop="barcode" label="条码" width="140" />
         <el-table-column prop="product_name" label="商品名称" min-width="150" />
-        <el-table-column prop="product_style_no" label="款号" width="120" />
-        <el-table-column prop="product_color" label="颜色" width="80" />
-        <el-table-column prop="product_size" label="尺码" width="80" />
+        <el-table-column prop="style_no" label="款号" width="120" />
+        <el-table-column prop="color" label="颜色" width="80" />
+        <el-table-column prop="size" label="尺码" width="80" />
         <el-table-column prop="quantity" label="数量" width="80" />
-        <el-table-column prop="unit_price" label="单价" width="100">
-          <template #default="{ row }">¥{{ row.unit_price?.toFixed(2) }}</template>
+        <el-table-column prop="sale_price" label="原价" width="100">
+          <template #default="{ row }">
+            <span v-if="row.sale_price != null" class="price-original">¥{{ row.sale_price?.toFixed(2) }}</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="unit_price" label="售价" width="100">
+          <template #default="{ row }">
+            <span :class="row.sale_price && row.unit_price !== row.sale_price ? 'price-adjusted' : ''">
+              ¥{{ row.unit_price?.toFixed(2) }}
+            </span>
+          </template>
         </el-table-column>
         <el-table-column prop="subtotal" label="小计" width="100">
           <template #default="{ row }">¥{{ row.subtotal?.toFixed(2) }}</template>
@@ -97,16 +128,45 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { List } from '@element-plus/icons-vue'
+import { List, ArrowLeft } from '@element-plus/icons-vue'
 import { getOrderDetail, adjustOrderPrice } from '@/api/order'
 
 const route = useRoute()
 
 const order = ref(null)
 const loading = ref(false)
+
+const profit = computed(() => (order.value?.final_amount || 0) - (order.value?.purchase_cost || 0))
+const profitRate = computed(() => {
+  const cost = order.value?.purchase_cost || 0
+  if (cost <= 0) return '0.0'
+  return ((profit.value / cost) * 100).toFixed(1)
+})
+const grossMargin = computed(() => {
+  const revenue = order.value?.final_amount || 0
+  if (revenue <= 0) return '0.0'
+  return ((profit.value / revenue) * 100).toFixed(1)
+})
+
+const paymentStatusMap = {
+  unpaid: { label: '未支付', type: 'info' },
+  paid: { label: '已支付', type: 'success' },
+  partial: { label: '部分支付', type: 'warning' },
+  refunded: { label: '退款', type: 'danger' },
+}
+const orderStatusMap = {
+  confirmed: { label: '确认', type: 'primary' },
+  shipped: { label: '发货', type: 'warning' },
+  completed: { label: '完成', type: 'success' },
+  cancelled: { label: '取消', type: 'info' },
+}
+const paymentStatusLabel = (status) => paymentStatusMap[status]?.label || status || '-'
+const paymentStatusTagType = (status) => paymentStatusMap[status]?.type || 'info'
+const orderStatusLabel = (status) => orderStatusMap[status]?.label || status || '-'
+const orderStatusTagType = (status) => orderStatusMap[status]?.type || 'info'
 
 const adjustDialogVisible = ref(false)
 const adjusting = ref(false)
@@ -244,5 +304,36 @@ onMounted(() => {
 .price {
   font-weight: 500;
   color: var(--color-success);
+}
+
+.discount {
+  font-weight: 500;
+  color: var(--color-danger, #ef4444);
+}
+
+.cost {
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.profit {
+  font-weight: 500;
+  color: var(--color-success);
+}
+
+.loss {
+  font-weight: 700;
+  color: var(--color-danger, #ef4444);
+}
+
+.price-original {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+  font-size: 13px;
+}
+
+.price-adjusted {
+  color: var(--color-danger, #ef4444);
+  font-weight: 600;
 }
 </style>

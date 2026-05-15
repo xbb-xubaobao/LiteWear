@@ -48,6 +48,8 @@ class OrderDetail(db.Model):
             'style_no': self.product.style_no if self.product else None,
             'color': self.product.color if self.product else None,
             'size': self.product.size if self.product else None,
+            'sale_price': float(self.product.sale_price) if self.product and self.product.sale_price else None,
+            'purchase_price': float(self.product.purchase_price) if self.product and self.product.purchase_price else None,
         }
 
     def __repr__(self):
